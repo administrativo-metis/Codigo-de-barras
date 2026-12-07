@@ -1,12 +1,6 @@
-import { readCustomers } from './customers.js';
+import { customerKey, readCustomers } from './customers.js';
 import { loadRecords } from './records.js';
 import { copAmount, dateRange, exportReport, filterInvoices, formatMoney, reportDate, reportFile } from './reporting.js';
-
-function customerKey(customer) {
-  return customer.customerId ? `id:${customer.customerId}` : JSON.stringify([
-    customer.customerName, customer.customerPhone || '', customer.customerAddress || '', customer.customerNotes || '',
-  ]);
-}
 
 function withPurchases(customers, invoices) {
   const groups = customers.map((customer) => ({ customer, invoices: [], total: 0 }));

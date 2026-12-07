@@ -1,4 +1,5 @@
 import { companyIdFor, legacyCompanyId } from './companies.js';
+import { invoiceBalance } from './payments.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -113,5 +114,23 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       nextNumbers: { ...records.nextNumbers, [data.companyId]: nextNumber + 1 },
     });
     return { number, download };
+  });
+}
+
+export function recordPayment({ companyId, number }, { amount, paidOn, note }) {
+  return changeRecords((records) => {
+    const invoice = records.invoices.find((entry) => entry.number === number && companyIdFor(entry) === companyId);
+    if (!invoice) throw new Error('La factura ya no está disponible.');
+
+    const { due } = invoiceBalance(invoice);
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > due) {
+      throw new Error('El pago debe ser mayor que cero y no puede superar el saldo actual.');
+    }
+    const date = new Date(`${paidOn}T12:00:00Z`);
+    if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== paidOn) {
+      throw new Error('Escribe una fecha de pago válida.');
+    }
+    invoice.payments = [...(invoice.payments ?? []), { amount, paidOn, note }];
+    store(records);
   });
 }

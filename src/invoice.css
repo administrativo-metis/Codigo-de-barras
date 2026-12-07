@@ -97,6 +97,17 @@
 .history-products { margin: 7px 0 0; padding-inline-start: 19px; }
 .history-products li { margin-bottom: 3px; font-size: 13px; }
 #customer-history-list summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+.account-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.account-filters label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; }
+.account-filters select { width: 100%; min-width: 0; padding: 9px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.account-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; }
+.account-totals div { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: #f6f8f0; }
+.account-totals dt { font-size: 12px; color: var(--muted); }
+.account-totals dd { margin: 4px 0 0; overflow-wrap: anywhere; font-weight: 750; }
+.document-list .payment-status { justify-self: start; padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #713b1d; background: #f9ebd9; }
+.document-list .payment-status[data-status="Pago parcial"] { color: #515412; background: #f1f1d9; }
+.document-list .payment-status[data-status="Pagada"] { color: #305322; background: #e8f2da; }
+#account-invoice-list .button { min-height: 36px; padding-inline: 8px; }
 @media (max-width: 490px) {
   .report-controls { grid-template-columns: 1fr; }
   .report-controls > .button { justify-self: start; }

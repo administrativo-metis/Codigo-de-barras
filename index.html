@@ -93,6 +93,7 @@
         <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
         <button type="button" id="open-company"><i data-lucide="settings"></i> Empresas</button>
         <button type="button" id="open-customers"><i data-lucide="users"></i> Clientes</button>
+        <button type="button" id="open-accounts"><i data-lucide="wallet"></i> Cuentas por cobrar</button>
       </nav>
     </dialog>
 
@@ -303,6 +304,49 @@
           <button class="button button-primary" type="submit">Guardar cliente</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="accounts-dialog" class="dialog invoice-dialog" aria-labelledby="accounts-title">
+      <div class="dialog-heading">
+        <h2 id="accounts-title">Cuentas por cobrar</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar cuentas por cobrar"><i data-lucide="x"></i></button>
+      </div>
+      <div class="account-filters">
+        <label>Cliente<select id="account-customer"></select></label>
+        <label>Empresa<select id="account-company"></select></label>
+      </div>
+      <dl class="account-totals" aria-label="Totales en pesos colombianos">
+        <div><dt>Facturado</dt><dd id="account-billed">$ 0</dd></div>
+        <div><dt>Cobrado</dt><dd id="account-paid">$ 0</dd></div>
+        <div><dt>Saldo pendiente</dt><dd id="account-due">$ 0</dd></div>
+      </dl>
+      <ul id="account-invoice-list" class="document-list"></ul>
+      <p id="account-feedback" class="dialog-feedback" role="status"></p>
+      <div class="dialog-footer">
+        <button class="button button-primary" id="export-accounts" type="button"><i data-lucide="download"></i> Descargar estado de cuenta</button>
+      </div>
+    </dialog>
+
+    <dialog id="invoice-payments-dialog" class="dialog editor-dialog" aria-labelledby="payment-title">
+      <div class="dialog-heading">
+        <h2 id="payment-title">Pagos de la factura</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar pagos"><i data-lucide="x"></i></button>
+      </div>
+      <div id="payment-invoice-summary" class="invoice-selected-client"></div>
+      <ul id="invoice-payment-list" class="document-list"></ul>
+      <p id="payment-empty" class="dialog-feedback" hidden>Aún no hay pagos registrados.</p>
+      <form id="record-payment-form">
+        <div class="invoice-fields">
+          <label>Valor recibido (COP)<input name="amount" type="number" min="1" step="1" inputmode="numeric" required></label>
+          <label>Fecha del pago<input name="paidOn" type="date" required></label>
+          <label class="wide-field">Referencia u observación<input name="note" maxlength="220"></label>
+        </div>
+        <div class="dialog-footer">
+          <button class="button button-outline" id="fill-payment-balance" type="button">Usar saldo completo</button>
+          <button class="button button-primary" id="save-payment" type="submit">Registrar pago</button>
+        </div>
+      </form>
+      <p id="payment-feedback" class="dialog-feedback" role="status"></p>
     </dialog>
 
     <script type="module" src="/src/main.js"></script>

@@ -1,6 +1,12 @@
 const storageKey = 'codigo-de-barras.clientes.v1';
 const fields = ['customerName', 'customerPhone', 'customerAddress', 'customerNotes'];
 
+export function customerKey(customer) {
+  return customer.customerId ? `id:${customer.customerId}` : JSON.stringify([
+    customer.customerName, customer.customerPhone || '', customer.customerAddress || '', customer.customerNotes || '',
+  ]);
+}
+
 export function readCustomers() {
   try {
     const customers = JSON.parse(localStorage.getItem(storageKey) ?? '[]');

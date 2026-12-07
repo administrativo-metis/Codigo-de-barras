@@ -1,17 +1,18 @@
 import {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
   Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users,
-  X, createIcons,
+  Wallet, X, createIcons,
 } from 'lucide';
 import { exportProducts, findProduct, maxQuantity, sameCode } from './products.js';
 import { setupInvoice } from './invoice.js';
 import { setupCustomerDirectory } from './customer-directory.js';
+import { setupAccounts } from './accounts.js';
 import { loadRecords, recordsKey, saveProducts } from './records.js';
 import './style.css';
 
 const icons = {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
-  Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users, X,
+  Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users, Wallet, X,
 };
 const get = (id) => document.getElementById(id);
 const editor = get('editor-dialog');
@@ -462,6 +463,7 @@ window.addEventListener('storage', (event) => {
 
 setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
 setupCustomerDirectory();
+setupAccounts();
 
 const menu = get('main-menu');
 const menuButton = get('open-menu');

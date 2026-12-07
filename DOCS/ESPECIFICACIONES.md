@@ -61,3 +61,9 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 ### Indicador del escáner
 
 Mientras el escáner busca un código, mostrar el estado «Buscando código de barras…» y hacer que la barra verde recorra el marco de arriba abajo. Detener el movimiento cuando se detecte un código o se apague la cámara. Mantener la barra fija cuando el dispositivo tenga activada la reducción de movimiento.
+
+### Cuentas por cobrar
+
+1. En **Menú → Cuentas por cobrar**, mostrar el estado de las facturas emitidas con filtros de cliente y empresa. Mostrar cuánto se facturó, cuánto se cobró y el saldo pendiente de la selección.
+2. Permitir registrar abonos o el pago total de cada factura, con fecha y referencia opcional. Actualizar el estado a **Pendiente**, **Pago parcial** o **Pagada** según el saldo. Las facturas anteriores empiezan sin pagos registrados.
+3. Exportar en Excel el estado de cuenta de la selección, con resumen por cliente y empresa, detalle de facturas y movimientos de pago. Los pagos se guardan en el navegador junto con las facturas.

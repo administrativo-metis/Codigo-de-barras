@@ -1,5 +1,8 @@
 import writeXlsxFile from 'write-excel-file/browser';
 import { copAmount, invoiceDay } from './reporting.js';
+import { companyIdFor } from './companies.js';
+import { customerKey } from './customers.js';
+import { invoiceBalance } from './payments.js';
 
 function sheet(name, headers, rows) {
   return {
@@ -48,4 +51,30 @@ export function downloadCustomerReport(groups, filename) {
     invoices.length, total,
   ]));
   return writeXlsxFile([directory, ...invoiceSheets(groups.flatMap(({ invoices }) => invoices))]).toFile(filename);
+}
+
+export function downloadAccountReport(invoices, filename) {
+  const groups = new Map();
+  const balances = invoices.map((invoice) => {
+    const { billed, paid, due, status } = invoiceBalance(invoice);
+    const company = invoice.business?.name ?? '';
+    const key = JSON.stringify([companyIdFor(invoice), customerKey(invoice)]);
+    if (!groups.has(key)) groups.set(key, { company, customer: invoice.customerName, count: 0, billed: 0, paid: 0, due: 0 });
+    const group = groups.get(key);
+    group.count += 1;
+    group.billed += billed;
+    group.paid += paid;
+    group.due += due;
+    return [invoice.number, invoiceDay(invoice.issuedAt), company, invoice.customerName, billed, paid, due, status];
+  });
+  const summary = sheet('Resumen', ['Empresa', 'Cliente', 'Facturas', 'Facturado (COP)', 'Cobrado (COP)', 'Pendiente (COP)'],
+    Array.from(groups.values(), ({ company, customer, count, billed, paid, due }) => [company, customer, count, billed, paid, due]));
+  const accounts = sheet('Facturas', [
+    'Consecutivo', 'Fecha de emisión', 'Empresa', 'Cliente', 'Facturado (COP)', 'Cobrado (COP)', 'Pendiente (COP)', 'Estado',
+  ], balances);
+  const payments = sheet('Pagos', ['Consecutivo', 'Empresa', 'Cliente', 'Fecha de pago', 'Pago (COP)', 'Referencia u observación'],
+    invoices.flatMap((invoice) => (invoice.payments ?? []).map(({ amount, paidOn, note }) => [
+      invoice.number, invoice.business?.name ?? '', invoice.customerName, paidOn, amount, note,
+    ])));
+  return writeXlsxFile([summary, accounts, payments]).toFile(filename);
 }

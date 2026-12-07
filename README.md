@@ -46,3 +46,9 @@ Las empresas, sus consecutivos y el directorio de clientes se guardan en el mism
 - En **Menú → Documentos**, marca una o varias empresas para filtrar facturas y borradores. Descarga una factura en PDF o Excel, o usa **Descargar consolidado Excel** para exportar las facturas y productos que coincidan con los filtros.
 - En **Menú → Clientes**, abre **Ver historial** para consultar las compras del cliente y sus productos. El Excel individual o consolidado identifica la empresa que facturó cada compra y cada producto.
 - Las fechas **Desde** y **Hasta** se aplican de forma inclusiva según la fecha de emisión en Colombia. Si dejas las dos vacías se exporta todo el historial. Los clientes sin compras se incluyen en el directorio y en el Excel completo.
+
+## Cuentas por cobrar
+
+En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo facturado, lo cobrado y el saldo pendiente. Usa **Registrar pago** para anotar un abono o **Usar saldo completo** para llenar el valor restante. El historial conserva el importe, la fecha y la referencia de cada pago.
+
+**Descargar estado de cuenta** exporta la selección actual, con hojas de resumen, facturas y pagos. Las facturas previas con saldo aparecen pendientes hasta que registres el pago correspondiente. Los movimientos se guardan en el mismo navegador.
