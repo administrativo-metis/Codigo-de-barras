@@ -6,17 +6,17 @@ const dark = [34, 41, 29];
 const muted = [86, 98, 77];
 const accent = [229, 242, 201];
 
-export function downloadInvoice(invoice) {
+export function prepareInvoicePdf(invoice) {
   const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
   const width = pdf.internal.pageSize.getWidth();
   const bottom = pdf.internal.pageSize.getHeight() - margin;
   const contentWidth = width - margin * 2;
-  const date = new Date();
+  const date = new Date(invoice.issuedAt);
   const localDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }).format(date);
   const fileDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(date);
   let y = margin;
 
-  pdf.setProperties({ title: `Factura – ${invoice.business.name}` });
+  pdf.setProperties({ title: `Factura ${invoice.number} – ${invoice.business.name}`, creationDate: date });
 
   function ensureSpace(height) {
     if (y + height > bottom) {
@@ -60,7 +60,7 @@ export function downloadInvoice(invoice) {
   text(`Medio de pago: ${business.payment}`, { ...information, color: muted });
   if (hasLogo) y = Math.max(y, margin + 24);
   rule();
-  text('Factura', { size: 23, bold: true });
+  text(`Factura ${invoice.number}`, { size: 23, bold: true });
   text(localDate, { color: muted });
   y += 4;
   text('Información del cliente', { size: 12, bold: true });
@@ -110,5 +110,5 @@ export function downloadInvoice(invoice) {
   y += 32;
   text('Califica nuestro servicio', { bold: true, color: [54, 85, 37], url: business.survey });
 
-  pdf.save(`factura-${fileDate}.pdf`);
+  return () => pdf.save(`factura-${invoice.number}-${fileDate}.pdf`);
 }

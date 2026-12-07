@@ -132,7 +132,7 @@ textarea { resize: vertical; }
 @media (max-width: 770px) {
   .shell { width: calc(100% - 32px); }
   .layout { grid-template-columns: 1fr; gap: 15px; }
-  .topbar-inner { height: 61px; }
+  .topbar-inner { height: auto; min-height: 61px; padding-block: 7px; }
   .intro { padding: 30px 0 22px; }
   .intro p { font-size: 14px; }
   .session-content { min-height: 178px; }

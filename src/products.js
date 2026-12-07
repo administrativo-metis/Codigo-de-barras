@@ -1,13 +1,4 @@
-const storageKey = 'codigo-de-barras.productos.v1';
 export const maxQuantity = 999999999;
-
-export function loadProducts() {
-  return JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-}
-
-export function saveProducts(products) {
-  localStorage.setItem(storageKey, JSON.stringify(products));
-}
 
 export function sameCode(first, second) {
   function normalize(code) {

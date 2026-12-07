@@ -1,14 +1,15 @@
 import {
-  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
+  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
   Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2,
   X, createIcons,
 } from 'lucide';
-import { exportProducts, findProduct, loadProducts, maxQuantity, sameCode, saveProducts } from './products.js';
+import { exportProducts, findProduct, maxQuantity, sameCode } from './products.js';
 import { setupInvoice } from './invoice.js';
+import { loadRecords, recordsKey, saveProducts } from './records.js';
 import './style.css';
 
 const icons = {
-  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
+  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
   Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, X,
 };
 const get = (id) => document.getElementById(id);
@@ -30,6 +31,8 @@ const cameraButton = get('camera-button');
 const formatNumber = new Intl.NumberFormat('es-CO');
 
 let products = [];
+let savedProducts = [];
+let savingProducts = false;
 let editing = null;
 let selectingProducts = false;
 const selectedProducts = new Set();
@@ -48,8 +51,9 @@ function updateStorageStatus(available) {
 }
 
 try {
-  products = loadProducts();
+  products = loadRecords().products;
   if (!Array.isArray(products)) throw new Error('Invalid product list');
+  savedProducts = products.map((product) => ({ ...product }));
 } catch {
   products = [];
   updateStorageStatus(false);
@@ -143,14 +147,26 @@ function render() {
   createIcons({ icons });
 }
 
-function persist() {
+async function persist() {
+  savingProducts = true;
+  const nextProducts = products.map((product) => ({ ...product }));
   try {
-    saveProducts(products);
+    await saveProducts(nextProducts, savedProducts);
+    savedProducts = nextProducts;
     updateStorageStatus(true);
-  } catch {
-    updateStorageStatus(false);
+  } catch (error) {
+    if (error.name === 'ProductsChanged') {
+      replaceProducts(loadRecords().products);
+      exportFeedback.textContent = 'El listado cambió en otra pestaña. Revisa el registro y repite el cambio.';
+      return false;
+    } else {
+      updateStorageStatus(false);
+    }
+  } finally {
+    savingProducts = false;
+    render();
   }
-  render();
+  return true;
 }
 
 function registeredProduct(code) {
@@ -214,9 +230,9 @@ get('lookup-form').addEventListener('submit', (event) => {
   void reviewCode(code);
 });
 
-scanForm.addEventListener('submit', (event) => {
+scanForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!scannedProduct) return;
+  if (!scannedProduct || savingProducts) return;
 
   const quantity = scanQuantity.valueAsNumber;
   const existing = registeredProduct(scannedProduct.code);
@@ -230,8 +246,9 @@ scanForm.addEventListener('submit', (event) => {
   }
   const name = scannedProduct.name || scannedProduct.code;
   scannedProduct = null;
+  const saved = await persist();
   scanDialog.close();
-  persist();
+  if (!saved) return;
   const units = quantity === 1 ? '1 unidad agregada' : `${formatNumber.format(quantity)} unidades agregadas`;
   lookupFeedback.textContent = `${name} · ${units}.`;
 });
@@ -356,8 +373,9 @@ cancelProductSelection.addEventListener('click', () => {
   deleteProducts.focus();
 });
 
-editorForm.addEventListener('submit', (event) => {
+editorForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (savingProducts) return;
   const data = new FormData(editorForm);
   const values = Object.fromEntries([...data].map(([key, value]) => [key, value.trim()]));
   const { code, name } = values;
@@ -379,16 +397,17 @@ editorForm.addEventListener('submit', (event) => {
   } else {
     products.unshift({ ...record, source: 'manual' });
   }
+  await persist();
   editor.close();
-  persist();
 });
 
-get('confirm-delete').addEventListener('click', () => {
+get('confirm-delete').addEventListener('click', async () => {
+  if (savingProducts) return;
   products = products.filter((product) => !selectedProducts.has(product));
   selectingProducts = false;
   selectedProducts.clear();
+  await persist();
   deleteDialog.close();
-  persist();
   (products.length ? deleteProducts : get('session-add')).focus();
 });
 
@@ -408,6 +427,24 @@ exportButton.addEventListener('click', async () => {
   }
 });
 
-setupInvoice(() => products, stopCamera);
+function replaceProducts(nextProducts) {
+  products = nextProducts;
+  savedProducts = nextProducts.map((product) => ({ ...product }));
+  selectingProducts = false;
+  selectedProducts.clear();
+  render();
+}
+
+window.addEventListener('storage', (event) => {
+  if (event.key !== recordsKey) return;
+  try {
+    const saved = loadRecords().products;
+    if (JSON.stringify(products) !== JSON.stringify(saved)) replaceProducts(saved);
+  } catch {
+    updateStorageStatus(false);
+  }
+});
+
+setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
 render();
 renderCamera();

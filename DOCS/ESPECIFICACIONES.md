@@ -32,3 +32,10 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 4. Mostrar al final las redes sociales configuradas y el mensaje comercial o eslogan de la empresa. Incluir un código QR que se pueda tocar o escanear para abrir la encuesta de satisfacción o calificación del servicio.
 5. Ofrecer una configuración de empresa para cargar el logo y editar los datos, redes, eslogan y enlace de la encuesta. En GitHub Pages la configuración se guarda en el navegador del dispositivo que la administra.
 6. Ubicar **Generar factura** debajo de los totales de productos, antes del listado. En la factura debe ser posible crear y guardar un cliente o buscar uno existente por nombre, teléfono o dirección. Reutilizar la empresa guardada en **Empresa** y usar el cliente seleccionado para el PDF. El directorio de clientes se guarda en el mismo navegador.
+
+### Consecutivos, borradores e historial
+
+1. Al generar y guardar una factura, asignar el siguiente consecutivo `FAC-000001`, mostrarlo en el PDF y vaciar el listado de productos para iniciar otra factura.
+2. Permitir guardar una factura incompleta en borrador, incluidos los productos, el cliente seleccionado, los precios ingresados, el descuento y las observaciones. El borrador se conserva sin tomar un consecutivo.
+3. Mostrar las facturas emitidas y los borradores en el menú **Documentos**. Desde allí se pueden volver a descargar los PDF y retomar borradores. Si se abre otro borrador mientras hay un pedido en el listado, guardar el pedido actual antes de cambiarlo.
+4. Guardar el historial y el consecutivo en el navegador que emite la factura. El historial se empieza a registrar con esta función.

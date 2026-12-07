@@ -1,0 +1,100 @@
+export const recordsKey = 'codigo-de-barras.registro.v1';
+const legacyProductsKey = 'codigo-de-barras.productos.v1';
+
+export function loadRecords() {
+  const saved = localStorage.getItem(recordsKey);
+  if (saved !== null) return JSON.parse(saved);
+
+  const products = JSON.parse(localStorage.getItem(legacyProductsKey) ?? '[]');
+  return {
+    products: Array.isArray(products) ? products : [],
+    activeDraftId: null,
+    drafts: [],
+    invoices: [],
+    logos: [],
+    nextNumber: 1,
+  };
+}
+
+function store(records) {
+  localStorage.setItem(recordsKey, JSON.stringify(records));
+}
+
+export function saveProducts(products, previous) {
+  return changeRecords((records) => {
+    checkProducts(records, previous);
+    store({ ...records, products, activeDraftId: products.length ? records.activeDraftId : null });
+  });
+}
+
+function changeRecords(update) {
+  const change = () => update(loadRecords());
+  return navigator.locks ? navigator.locks.request(recordsKey, change) : Promise.resolve().then(change);
+}
+
+function checkProducts(records, products, draftId = records.activeDraftId) {
+  if (records.activeDraftId !== draftId || JSON.stringify(records.products) !== JSON.stringify(products)) {
+    const error = new Error('El listado cambió. Cierra la factura y ábrela de nuevo.');
+    error.name = 'ProductsChanged';
+    throw error;
+  }
+}
+
+function writeDraft(records, form) {
+  const draft = {
+    ...form,
+    id: records.activeDraftId ?? crypto.randomUUID(),
+    products: records.products,
+    updatedAt: new Date().toISOString(),
+  };
+  records.activeDraftId = draft.id;
+  records.drafts = [draft, ...records.drafts.filter(({ id }) => id !== draft.id)];
+  return draft;
+}
+
+export function saveDraft(products, draftId, form) {
+  return changeRecords((records) => {
+    checkProducts(records, products, draftId);
+    const draft = writeDraft(records, form);
+    store(records);
+    return draft;
+  });
+}
+
+export function resumeDraft(id) {
+  return changeRecords((records) => {
+    const draft = records.drafts.find((entry) => entry.id === id);
+    if (!draft) throw new Error('Este borrador ya no está disponible.');
+    if (records.activeDraftId !== id) {
+      if (records.products.length) {
+        const current = records.drafts.find((entry) => entry.id === records.activeDraftId);
+        writeDraft(records, current ?? { customer: null, prices: [], discount: '', notes: '' });
+      }
+      records.products = draft.products;
+      records.activeDraftId = id;
+      store(records);
+    }
+    return records.products;
+  });
+}
+
+export function issueInvoice(products, draftId, data, preparePdf) {
+  return changeRecords((records) => {
+    checkProducts(records, products, draftId);
+    const number = `FAC-${String(records.nextNumber).padStart(6, '0')}`;
+    const document = { ...data, number, issuedAt: new Date().toISOString() };
+    const download = preparePdf(document);
+    const { logo, ...business } = document.business;
+    const logos = records.logos ?? [];
+    if (logo && !logos.includes(logo)) logos.push(logo);
+    store({
+      products: [],
+      activeDraftId: null,
+      drafts: records.drafts.filter(({ id }) => id !== draftId),
+      invoices: [{ ...document, business, logoIndex: logo ? logos.indexOf(logo) : -1 }, ...records.invoices],
+      logos,
+      nextNumber: records.nextNumber + 1,
+    });
+    return { number, download };
+  });
+}

@@ -1,5 +1,7 @@
 import './invoice.css';
 import { setupCustomers } from './customers.js';
+import { setupDocuments } from './documents.js';
+import { issueInvoice, loadRecords, resumeDraft, saveDraft } from './records.js';
 
 const companyKey = 'codigo-de-barras.empresa.v1';
 const money = new Intl.NumberFormat('es-CO', {
@@ -91,10 +93,15 @@ function priceRow(product) {
   priceCell.append(price);
   const totalCell = node('td', '—');
   row.append(productCell, node('td', String(product.quantity)), priceCell, totalCell);
-  return { name, quantity: product.quantity, row, price, totalCell };
+  return { code: product.code, name, quantity: product.quantity, row, price, totalCell };
 }
 
-export function setupInvoice(getProducts, stopCamera) {
+async function surveyQr(url) {
+  const { default: QRCode } = await import('qrcode');
+  return QRCode.toDataURL(url, { width: 360, margin: 4, errorCorrectionLevel: 'M' });
+}
+
+export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
   const get = (id) => document.getElementById(id);
   const companyDialog = get('company-dialog');
   const companyForm = get('company-form');
@@ -108,11 +115,14 @@ export function setupInvoice(getProducts, stopCamera) {
   const invoiceFeedback = get('invoice-feedback');
   const discountField = invoiceForm.elements.discount;
   const download = get('download-invoice');
+  const saveDraftButton = get('save-invoice-draft');
+  const closeInvoice = invoiceDialog.querySelectorAll('[data-close]');
+  const invoiceFields = invoiceForm.querySelectorAll('fieldset, textarea[name=notes]');
 
   let company = companyFromStorage();
   let companyDraft;
   let invoice;
-  let exporting = false;
+  let busy = false;
   const resetCustomer = setupCustomers((customer) => {
     invoice.customer = customer;
     updateDownloadButton();
@@ -246,9 +256,7 @@ export function setupInvoice(getProducts, stopCamera) {
     const survey = externalLink('Califica nuestro servicio', business.survey);
     survey.className = 'invoice-survey';
     footer.replaceChildren(message, survey);
-    const qr = import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(business.survey, {
-      width: 360, margin: 4, errorCorrectionLevel: 'M',
-    })).then((imageData) => {
+    const qr = surveyQr(business.survey).then((imageData) => {
       const image = node('img');
       image.src = imageData;
       image.alt = '';
@@ -259,31 +267,74 @@ export function setupInvoice(getProducts, stopCamera) {
   }
 
   function updateDownloadButton() {
-    download.disabled = exporting || !invoice.business || !invoice.customer;
+    download.disabled = busy || !invoice.business || !invoice.customer;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    saveDraftButton.disabled = value;
+    for (const button of closeInvoice) button.disabled = value;
+    for (const field of invoiceFields) field.disabled = value;
+    updateDownloadButton();
   }
 
   function openInvoice() {
-    const products = getProducts();
+    const products = getProducts().map((product) => ({ ...product }));
     if (!products.length) return;
     stopCamera();
     invoiceForm.reset();
-    resetCustomer();
+    let draftId = null;
+    let draft;
+    try {
+      const records = loadRecords();
+      draftId = records.activeDraftId;
+      draft = records.drafts.find(({ id }) => id === draftId);
+    } catch {
+      get('export-feedback').textContent = 'No se pudieron leer los documentos guardados en este navegador.';
+    }
     const lines = products.map(priceRow);
-    invoice = { ...invoiceCompany(), lines, customer: null };
+    const prices = new Map(draft?.prices);
+    for (const line of lines) line.price.value = prices.get(line.code) ?? '';
+    discountField.value = draft?.discount ?? '';
+    invoiceForm.elements.notes.value = draft?.notes ?? '';
+    invoice = { ...invoiceCompany(), products, draftId, lines, customer: null };
     get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
-    updateDownloadButton();
+    resetCustomer(draft?.customer);
+    setBusy(false);
     updateTotals();
     invoiceDialog.showModal();
   }
 
   get('open-invoice').addEventListener('click', openInvoice);
+  invoiceDialog.addEventListener('cancel', (event) => {
+    if (busy) event.preventDefault();
+  });
+  saveDraftButton.addEventListener('click', async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const draft = await saveDraft(invoice.products, invoice.draftId, {
+        customer: invoice.customer,
+        prices: invoice.lines.map(({ code, price }) => [code, price.value]),
+        discount: discountField.value,
+        notes: invoiceForm.elements.notes.value,
+      });
+      invoice.draftId = draft.id;
+      invoiceFeedback.textContent = 'Borrador guardado. Puedes retomarlo desde Documentos.';
+    } catch (error) {
+      invoiceFeedback.textContent = error.name === 'ProductsChanged' ? error.message
+        : 'El navegador no pudo guardar el borrador. El listado sigue disponible.';
+    } finally {
+      setBusy(false);
+    }
+  });
   invoiceForm.addEventListener('input', (event) => {
     if (event.target === discountField || event.target.closest('#invoice-lines')) updateTotals();
   });
 
   invoiceForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (exporting || !invoice.business || !invoice.customer) return;
+    if (busy || !invoice.business || !invoice.customer) return;
     const totals = updateTotals();
     const data = new FormData(invoiceForm);
     if (!totals.valid) return;
@@ -299,19 +350,39 @@ export function setupInvoice(getProducts, stopCamera) {
       discount: totals.discount ? money.format(totals.discount) : '',
       total: money.format(totals.total),
     };
-    exporting = true;
-    download.disabled = true;
+    setBusy(true);
     invoiceFeedback.textContent = 'Preparando la factura…';
+    let issued;
     try {
-      const [{ downloadInvoice }, qr] = await Promise.all([import('./invoice-pdf.js'), current.qr]);
-      if (!qr) throw new Error('QR unavailable');
-      downloadInvoice({ ...documentData, qr });
-      if (invoice === current) invoiceFeedback.textContent = 'Factura generada.';
-    } catch {
-      if (invoice === current) invoiceFeedback.textContent = 'No se pudo generar el PDF. Inténtalo de nuevo.';
+      const [{ prepareInvoicePdf }, qr] = await Promise.all([import('./invoice-pdf.js'), current.qr]);
+      if (!qr) throw new Error('No se pudo generar el código QR. Inténtalo de nuevo.');
+      issued = await issueInvoice(current.products, current.draftId, documentData, (document) => (
+        prepareInvoicePdf({ ...document, qr })
+      ));
+      invoiceDialog.close();
+      replaceProducts([]);
+      issued.download();
+      get('export-feedback').textContent = `Factura ${issued.number} generada y guardada en Documentos.`;
+    } catch (error) {
+      if (issued) get('export-feedback').textContent = `Factura ${issued.number} guardada. Puedes descargar el PDF desde Documentos.`;
+      else invoiceFeedback.textContent = error.name === 'ProductsChanged' ? error.message
+        : 'No se pudo generar y guardar la factura. Conservamos el registro para que puedas reintentar.';
     } finally {
-      exporting = false;
-      updateDownloadButton();
+      setBusy(false);
     }
+  });
+
+  setupDocuments({
+    stopCamera,
+    async openDraft(id, documentsDialog) {
+      const products = await resumeDraft(id);
+      documentsDialog.close();
+      replaceProducts(products);
+      openInvoice();
+    },
+    async downloadInvoice(document) {
+      const [{ prepareInvoicePdf }, qr] = await Promise.all([import('./invoice-pdf.js'), surveyQr(document.business.survey)]);
+      prepareInvoicePdf({ ...document, qr })();
+    },
   });
 }

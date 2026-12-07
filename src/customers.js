@@ -109,11 +109,12 @@ export function setupCustomers(onSelection) {
     select(customer);
   });
 
-  return () => {
+  return (customer = null) => {
     selected = null;
     search.value = '';
     summary.replaceChildren();
     summary.hidden = true;
-    renderResults();
+    if (customer) select(customer);
+    else renderResults();
   };
 }

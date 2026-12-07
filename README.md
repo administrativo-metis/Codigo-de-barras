@@ -35,6 +35,8 @@ El flujo instala con `npm ci`, compila con `npm run build` y publica el director
 
 1. Abre **Empresa** para guardar el nombre, teléfono, medio de pago, logo y mensaje comercial. Añade las redes que quieras mostrar y el enlace HTTPS de la encuesta o página de calificación.
 2. Registra los productos del pedido y pulsa **Generar factura**, debajo de los totales del registro. Crea un cliente o busca uno guardado. Completa los precios unitarios en COP y, si aplica, el descuento en COP. Puedes añadir observaciones o recomendaciones del pedido.
-3. Pulsa **Descargar PDF**. El código QR y los enlaces de redes se pueden tocar en un lector de PDF compatible. El QR también se puede escanear desde una copia impresa.
+3. Pulsa **Descargar PDF**. La factura recibe un consecutivo y el listado de productos queda vacío para la siguiente. El código QR y los enlaces de redes se pueden tocar en un lector de PDF compatible. El QR también se puede escanear desde una copia impresa.
+
+Pulsa **Guardar borrador** para conservar una factura incompleta. Desde **Documentos** puedes volver a abrirla o descargar una factura emitida. Al abrir otro borrador, la aplicación guarda el pedido que tenías en el listado. El historial y el consecutivo se guardan en el mismo navegador.
 
 La configuración de empresa y el directorio de clientes se reutilizan en el mismo navegador. Los precios se rellenan para cada factura.

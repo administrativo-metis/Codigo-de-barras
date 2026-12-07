@@ -39,8 +39,15 @@
 .invoice-socials { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; }
 .invoice-survey { flex: 0 0 107px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 12px; font-weight: 700; }
 .invoice-survey img { width: 74px; height: 74px; background: white; border-radius: 5px; }
+.document-views { display: flex; gap: 8px; margin-top: 12px; }
+.document-views [aria-pressed="true"] { background: #edf3df; border-color: #d7e2c9; }
+.document-list { padding: 0; margin: 8px 0 0; list-style: none; }
+.document-list > li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); }
+.document-list li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.document-list li span { color: var(--muted); font-size: 13px; }
 @media (max-width: 490px) {
   .topbar-actions .storage { display: none; }
+  .topbar-actions .button { padding-inline: 7px; font-size: 12px; }
   .invoice-fields { grid-template-columns: 1fr; }
   .invoice-table th, .invoice-table td { padding-inline: 3px; font-size: 11px; }
   .invoice-table thead th { font-size: 10px; }
