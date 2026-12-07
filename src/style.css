@@ -117,6 +117,13 @@ textarea { resize: vertical; }
 .preview-content { margin-top: 14px; }
 .preview-content .empty { min-height: 130px; }
 .editor-dialog { max-width: 470px; }
+.scan-summary { margin: 15px 0; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: #f6f8f0; overflow-wrap: anywhere; }
+.scan-name { font-size: 16px; font-weight: 750; }
+.scan-summary dl { display: grid; gap: 5px; margin: 8px 0 0; font-size: 13px; }
+.scan-summary dl div { display: grid; grid-template-columns: minmax(100px, 1fr) 2fr; gap: 8px; }
+.scan-summary dt { color: var(--muted); }
+.scan-summary dd { margin: 0; }
+.scan-quantity { display: grid; gap: 6px; width: min(160px, 100%); font-size: 13px; font-weight: 700; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
 .fields label:nth-child(-n+2), .fields label:last-child { grid-column: 1 / -1; }
 .dialog-feedback:not(:empty), #delete-description { margin-top: 12px; }

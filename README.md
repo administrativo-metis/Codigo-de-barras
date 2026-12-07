@@ -5,8 +5,8 @@ Aplicación web para registrar productos con la cámara del celular y exportar e
 ## Usar la aplicación
 
 1. Abre el sitio por HTTPS en tu celular. Pulsa **Activar cámara**, permite el acceso y centra el código en el marco. También puedes escribir el código y pulsar **Buscar**.
-2. La aplicación consulta el catálogo de alimentos de [Open Food Facts](https://world.openfoodfacts.org/) para rellenar nombre, marca y presentación cuando están disponibles. La consulta envía el código al catálogo y requiere Internet. Si el producto no aparece, el código queda guardado para completarlo con el botón de edición.
-3. Cada lectura de un código ya registrado suma una unidad. Para escanear otra unidad del mismo producto, retira el código del marco durante al menos un segundo y vuelve a mostrarlo. Si tienes varias unidades, también puedes cambiar su cantidad en **Vista previa**.
+2. La aplicación consulta el catálogo de alimentos de [Open Food Facts](https://world.openfoodfacts.org/) para mostrar nombre, marca y presentación cuando están disponibles. La consulta envía el código al catálogo y requiere Internet.
+3. En la ventana **Revisar producto**, ajusta la cantidad y pulsa **Agregar** para guardarla. Si el código ya está en la lista, se suma la cantidad confirmada. Si el catálogo no encontró el producto, puedes agregar el código y completar los datos en **Vista previa**. Pulsa **Escanear otro producto** para descartar la lectura y volver a activar la cámara.
 4. Pulsa **Vista previa** para agregar, editar o eliminar productos. Selecciona **Descargar Excel** para obtener el archivo `.xlsx`. Los códigos se exportan como texto y conservan sus ceros iniciales.
 
 El registro queda en el navegador que usaste. Borrar los datos del sitio elimina ese registro. Descarga el Excel si necesitas conservar una copia o compartirla.

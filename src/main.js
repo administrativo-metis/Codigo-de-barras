@@ -14,6 +14,9 @@ const get = (id) => document.getElementById(id);
 const preview = get('preview-dialog');
 const editor = get('editor-dialog');
 const deleteDialog = get('delete-dialog');
+const scanDialog = get('scan-dialog');
+const scanForm = get('scan-form');
+const scanQuantity = scanForm.elements.quantity;
 const editorForm = get('editor-form');
 const lookupCode = get('lookup-code');
 const lookupFeedback = get('lookup-feedback');
@@ -27,6 +30,7 @@ const formatNumber = new Intl.NumberFormat('es-CO');
 let products = [];
 let editing = null;
 let deleting = null;
+let scannedProduct = null;
 let lookupBusy = false;
 let exporting = false;
 let capture = null;
@@ -133,43 +137,52 @@ function persist() {
   render();
 }
 
-async function registerCode(code) {
-  const existing = products.find((product) => sameCode(product.code, code));
+function registeredProduct(code) {
+  return products.find((product) => sameCode(product.code, code));
+}
+
+function reviewScan(product) {
+  scannedProduct = product;
+  const existing = registeredProduct(product.code);
+  const remaining = maxQuantity - (existing?.quantity ?? 0);
+  get('scan-name').textContent = product.name || 'Producto sin nombre';
+  get('scan-code').textContent = product.code;
+  for (const field of ['brand', 'size']) {
+    get(`scan-${field}`).textContent = product[field];
+    get(`scan-${field}-row`).hidden = !product[field];
+  }
+  get('scan-details').textContent = product.name ? '' : product.source === 'unavailable'
+    ? 'El catálogo no respondió. Si agregas el código, podrás completar los datos en Vista previa.'
+    : 'Puedes agregar el código y completar los datos en Vista previa.';
+  get('scan-limit').textContent = remaining <= 0 ? 'Este producto alcanzó la cantidad máxima permitida.' : '';
+  scanQuantity.value = '1';
+  scanQuantity.max = remaining;
+  scanQuantity.disabled = remaining <= 0;
+  get('scan-add').disabled = remaining <= 0;
+  scanDialog.showModal();
+}
+
+async function reviewCode(code) {
+  stopCamera();
+  const existing = registeredProduct(code);
   if (existing) {
-    if (existing.quantity >= maxQuantity) {
-      lookupFeedback.textContent = 'Este producto alcanzó la cantidad máxima permitida.';
-      return;
-    }
-    existing.quantity += 1;
-    persist();
-    lookupFeedback.textContent = `${existing.name || code} · ${formatNumber.format(existing.quantity)} unidades.`;
+    lookupFeedback.textContent = '';
+    reviewScan(existing);
     return;
   }
-
   lookupBusy = true;
   get('lookup-button').disabled = true;
+  cameraButton.disabled = true;
   lookupFeedback.textContent = `Buscando ${code}…`;
   try {
     const result = await findProduct(code);
-    const addedDuringLookup = products.find((product) => sameCode(product.code, code));
-    if (addedDuringLookup) {
-      await registerCode(code);
-      return;
-    }
-
-    const product = { code, name: '', brand: '', size: '', quantity: 1, notes: '', ...result };
-    products.unshift(product);
-    persist();
-    if (product.name) {
-      lookupFeedback.textContent = `${product.name} · 1 unidad registrada.`;
-    } else if (result.source === 'unavailable') {
-      lookupFeedback.textContent = 'El catálogo no respondió. Guardamos el código para que completes sus datos.';
-    } else {
-      lookupFeedback.textContent = 'Guardamos el código sin nombre. Puedes completar sus datos con el botón de edición.';
-    }
+    lookupFeedback.textContent = '';
+    if (editor.open || preview.open) return;
+    reviewScan(registeredProduct(code) ?? { code, name: '', brand: '', size: '', notes: '', ...result });
   } finally {
     lookupBusy = false;
     get('lookup-button').disabled = false;
+    cameraButton.disabled = false;
   }
 }
 
@@ -182,7 +195,40 @@ get('lookup-form').addEventListener('submit', (event) => {
     return;
   }
   lookupCode.value = '';
-  void registerCode(code);
+  void reviewCode(code);
+});
+
+scanForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!scannedProduct) return;
+
+  const quantity = scanQuantity.valueAsNumber;
+  const existing = registeredProduct(scannedProduct.code);
+  const total = (existing?.quantity ?? 0) + quantity;
+  if (!Number.isInteger(quantity) || quantity < 1 || total > maxQuantity) return;
+
+  if (existing) {
+    existing.quantity = total;
+  } else {
+    products.unshift({ ...scannedProduct, quantity });
+  }
+  const name = scannedProduct.name || scannedProduct.code;
+  scannedProduct = null;
+  scanDialog.close();
+  persist();
+  const units = quantity === 1 ? '1 unidad agregada' : `${formatNumber.format(quantity)} unidades agregadas`;
+  lookupFeedback.textContent = `${name} · ${units}.`;
+});
+
+scanDialog.addEventListener('cancel', () => {
+  scannedProduct = null;
+});
+
+get('scan-next').addEventListener('click', () => {
+  const ignoredCode = scannedProduct?.code;
+  scannedProduct = null;
+  scanDialog.close();
+  void startCamera(ignoredCode);
 });
 
 function renderCamera() {
@@ -204,11 +250,8 @@ function stopCamera() {
   renderCamera();
 }
 
-cameraButton.addEventListener('click', async () => {
-  if (capture) {
-    stopCamera();
-    return;
-  }
+async function startCamera(ignoredCode) {
+  if (capture || lookupBusy) return;
   if (!navigator.mediaDevices?.getUserMedia) {
     lookupFeedback.textContent = 'La cámara requiere un navegador compatible y una conexión HTTPS. Puedes escribir el código.';
     return;
@@ -232,10 +275,9 @@ cameraButton.addEventListener('click', async () => {
     current.stream = stream;
     renderCamera();
     current.controls = await scanStream(stream, video, (code) => {
-      if (capture !== current || lookupBusy || code.length > 80) return false;
-      void registerCode(code);
-      return true;
-    });
+      if (capture !== current || code.length > 80) return;
+      void reviewCode(code);
+    }, ignoredCode);
     if (capture !== current) current.controls.stop();
   } catch (error) {
     if (capture !== current) return;
@@ -243,6 +285,14 @@ cameraButton.addEventListener('click', async () => {
     lookupFeedback.textContent = error.name === 'NotAllowedError'
       ? 'Permite el acceso a la cámara desde el navegador o escribe el código.'
       : 'No se pudo iniciar la cámara. Revisa si está disponible o escribe el código.';
+  }
+}
+
+cameraButton.addEventListener('click', () => {
+  if (capture) {
+    stopCamera();
+  } else {
+    void startCamera();
   }
 });
 

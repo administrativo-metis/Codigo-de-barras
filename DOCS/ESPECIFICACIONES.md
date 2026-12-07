@@ -17,3 +17,9 @@ Crear una aplicación web para registrar productos desde el celular y publicarla
 ### Repositorio de publicación
 
 Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-de-barras` y usarlo para publicar el sitio en GitHub Pages.
+
+### Confirmación antes de registrar un producto
+
+1. Después de leer el código, pausar el escaneo y mostrar una ventana con la información del producto antes de incorporarlo a la lista.
+2. En esta ventana solo se puede editar la cantidad a agregar. **Agregar** registra el producto con esa cantidad. Si el código ya existe, se suma la cantidad confirmada al registro existente.
+3. **Escanear otro producto** cierra la ventana, descarta la lectura pendiente y vuelve a activar la cámara.
