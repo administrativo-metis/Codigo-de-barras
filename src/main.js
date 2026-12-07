@@ -107,7 +107,8 @@ function fillProductList(container) {
   for (const product of products) {
     const name = product.name || 'Producto sin nombre';
     const info = element('div');
-    const details = element('p', 'product-details', element('span', 'product-code', product.code));
+    const code = product.code ? element('span', 'product-code', product.code) : 'Sin código de barras';
+    const details = element('p', 'product-details', code);
     const extra = [product.brand, product.size].filter(Boolean).join(' · ');
     if (extra) details.append(` · ${extra}`);
     info.append(element('strong', 'product-name', name), details);
@@ -342,7 +343,7 @@ function openEditor(product = null) {
   }
   editorForm.elements.quantity.value = product?.quantity ?? 1;
   editor.showModal();
-  editorForm.elements[product ? 'name' : 'code'].focus();
+  editorForm.elements.name.focus();
 }
 
 for (const input of [editorForm.elements.code, editorForm.elements.name]) {
@@ -380,8 +381,8 @@ editorForm.addEventListener('submit', async (event) => {
   const data = new FormData(editorForm);
   const values = Object.fromEntries([...data].map(([key, value]) => [key, value.trim()]));
   const { code, name } = values;
-  if (!code || products.some((product) => product !== editing && sameCode(product.code, code))) {
-    editorForm.elements.code.setCustomValidity(code ? 'Este código ya está registrado. Edita ese producto para cambiar su cantidad.' : 'Escribe un código.');
+  if (code && products.some((product) => product !== editing && sameCode(product.code, code))) {
+    editorForm.elements.code.setCustomValidity('Este código ya está registrado. Edita ese producto para cambiar su cantidad.');
     editorForm.elements.code.reportValidity();
     return;
   }
@@ -392,6 +393,7 @@ editorForm.addEventListener('submit', async (event) => {
   }
 
   const record = { ...values, quantity: Number(values.quantity) };
+  if (!code && !editing?.id) record.id = crypto.randomUUID();
   if (editing) {
     const source = sameCode(editing.code, code) && editing.source === 'catalog' ? 'catalog' : 'manual';
     Object.assign(editing, record, { source });

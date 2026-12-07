@@ -45,3 +45,8 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 1. Mover **Documentos** y **Empresa** a un menú lateral que se abre al tocar el ícono del menú y se desliza hacia la izquierda desde el borde derecho.
 2. Añadir **Clientes** al menú. Mostrar el directorio, el historial de compras de cada cliente, los importes y los productos por factura.
 3. Permitir descargar Excel por factura y por cliente. También ofrecer un consolidado de todas las facturas emitidas o de todos los clientes, con opción de limitarlo a un rango de fechas inclusivo en la zona horaria de Colombia.
+
+### Finalización de facturas y registro manual
+
+1. Mostrar el botón **Facturar** al final del formulario. Al pulsarlo, emitir y guardar la factura, descargar el PDF y dejar el listado listo para el siguiente pedido.
+2. Permitir **Agregar manualmente** productos con o sin código de barras. Si el producto no tiene código o la cámara no puede leerlo, guardar el nombre y la cantidad dejando el código en blanco. Mantener separados los productos sin código, incluidos sus precios en los borradores.

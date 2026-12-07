@@ -59,7 +59,7 @@
           <div class="panel-heading session-heading">
             <span class="section-icon"><i data-lucide="clipboard-list"></i></span>
             <div><h2 id="session-title">Productos registrados</h2><p>Los códigos repetidos suman la cantidad que confirmes.</p></div>
-            <button class="button button-outline add-button" id="session-add"><i data-lucide="plus"></i> Agregar</button>
+            <button class="button button-outline add-button" id="session-add"><i data-lucide="plus"></i> Agregar manualmente</button>
           </div>
           <div class="stats">
             <div class="stat"><span class="stat-label"><i data-lucide="package"></i> Productos</span><strong id="product-count">0</strong></div>
@@ -126,8 +126,8 @@
           <button class="icon-button" type="button" data-close aria-label="Cerrar editor"><i data-lucide="x"></i></button>
         </div>
         <div class="fields">
-          <label>Código de barras<input name="code" maxlength="80" required autocomplete="off" spellcheck="false"></label>
           <label>Nombre del producto<input name="name" maxlength="200" required></label>
+          <label>Código de barras (opcional)<input name="code" maxlength="80" autocomplete="off" spellcheck="false"></label>
           <label>Marca<input name="brand" maxlength="160"></label>
           <label>Presentación<input name="size" maxlength="120" placeholder="Ej. 500 g"></label>
           <label>Cantidad<input name="quantity" type="number" min="1" max="999999999" step="1" required></label>
@@ -218,7 +218,7 @@
         <div class="dialog-footer">
           <button class="button button-outline" type="button" data-close>Cerrar</button>
           <button class="button button-outline" id="save-invoice-draft" type="button">Guardar borrador</button>
-          <button class="button button-primary" id="download-invoice" type="submit"><i data-lucide="download"></i> Descargar PDF</button>
+          <button class="button button-primary" id="download-invoice" type="submit"><i data-lucide="receipt-text"></i> Facturar</button>
         </div>
       </form>
     </dialog>

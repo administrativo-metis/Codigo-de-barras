@@ -93,7 +93,11 @@ function priceRow(product) {
   priceCell.append(price);
   const totalCell = node('td', '—');
   row.append(productCell, node('td', String(product.quantity)), priceCell, totalCell);
-  return { code: product.code, name, quantity: product.quantity, row, price, totalCell };
+  return { code: product.code, id: product.id, name, quantity: product.quantity, row, price, totalCell };
+}
+
+function priceKey(code, id) {
+  return id ? `id:${id}` : `code:${code}`;
 }
 
 async function surveyQr(url) {
@@ -300,8 +304,8 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       get('export-feedback').textContent = 'No se pudieron leer los documentos guardados en este navegador.';
     }
     const lines = products.map(priceRow);
-    const prices = new Map(draft?.prices);
-    for (const line of lines) line.price.value = prices.get(line.code) ?? '';
+    const prices = new Map(draft?.prices?.map(([code, value, id]) => [priceKey(code, id), value]));
+    for (const { code, id, price } of lines) price.value = prices.get(priceKey(code, id)) ?? '';
     discountField.value = draft?.discountPercent ?? '';
     invoiceForm.elements.notes.value = draft?.notes ?? '';
     const previousAmount = Number(draft?.discount);
@@ -324,7 +328,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     try {
       const draft = await saveDraft(invoice.products, invoice.draftId, {
         customer: invoice.customer,
-        prices: invoice.lines.map(({ code, price }) => [code, price.value]),
+        prices: invoice.lines.map(({ code, id, price }) => id ? [code, price.value, id] : [code, price.value]),
         ...(invoice.legacyDiscount === null ? { discountPercent: discountField.value } : { discount: invoice.legacyDiscount }),
         notes: invoiceForm.elements.notes.value,
       });

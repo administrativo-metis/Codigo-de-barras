@@ -1,6 +1,7 @@
 export const maxQuantity = 999999999;
 
 export function sameCode(first, second) {
+  if (!first || !second) return false;
   function normalize(code) {
     // ZXing y los catálogos pueden representar un UPC-A como EAN-13 con cero inicial.
     return /^(\d{12}|0\d{12})$/.test(code) ? code.padStart(13, '0') : code;
