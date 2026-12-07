@@ -14,8 +14,7 @@
         <div class="brand"><span class="brand-mark"><i data-lucide="scan-barcode"></i></span><span>Código de barras</span></div>
         <div class="topbar-actions">
           <span class="storage" id="storage-status"><i data-lucide="hard-drive"></i> Guardado en este dispositivo</span>
-          <button class="button button-outline company-button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
-          <button class="button button-outline company-button" id="open-company"><i data-lucide="settings"></i> Empresa</button>
+          <button class="icon-button menu-trigger" id="open-menu" type="button" aria-label="Abrir menú" aria-controls="main-menu" aria-expanded="false"><i data-lucide="menu"></i></button>
         </div>
       </div>
     </header>
@@ -84,6 +83,18 @@
         </section>
       </div>
     </main>
+
+    <dialog id="main-menu" class="dialog menu-drawer" aria-labelledby="menu-title">
+      <div class="dialog-heading">
+        <h2 id="menu-title">Menú</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar menú" autofocus><i data-lucide="x"></i></button>
+      </div>
+      <nav class="menu-links" aria-label="Opciones de la aplicación">
+        <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
+        <button type="button" id="open-company"><i data-lucide="settings"></i> Empresa</button>
+        <button type="button" id="open-customers"><i data-lucide="users"></i> Clientes</button>
+      </nav>
+    </dialog>
 
     <dialog id="scan-dialog" class="dialog editor-dialog" aria-labelledby="scan-title">
       <form id="scan-form">
@@ -221,8 +232,46 @@
         <button class="button button-outline" type="button" data-document-view="invoices" aria-pressed="true">Facturas</button>
         <button class="button button-outline" type="button" data-document-view="drafts" aria-pressed="false">Borradores</button>
       </nav>
+      <div id="document-report" class="report-controls">
+        <div class="report-dates" aria-label="Fechas de las facturas" role="group">
+          <label>Desde<input type="date" name="from"></label>
+          <label>Hasta<input type="date" name="to"></label>
+        </div>
+        <button class="button button-primary" id="export-documents" type="button"><i data-lucide="download"></i> Descargar consolidado Excel</button>
+        <p>Sin fechas, se incluyen todas las facturas emitidas.</p>
+      </div>
       <ul id="document-list" class="document-list"></ul>
       <p id="document-list-feedback" class="dialog-feedback" role="status"></p>
+    </dialog>
+
+    <dialog id="clients-dialog" class="dialog" aria-labelledby="clients-title">
+      <div class="dialog-heading">
+        <h2 id="clients-title">Clientes</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar clientes"><i data-lucide="x"></i></button>
+      </div>
+      <div id="customer-report" class="report-controls">
+        <div class="report-dates" aria-label="Fechas de las compras" role="group">
+          <label>Desde<input type="date" name="from"></label>
+          <label>Hasta<input type="date" name="to"></label>
+        </div>
+        <button class="button button-primary" id="export-customers" type="button"><i data-lucide="download"></i> Descargar consolidado Excel</button>
+        <p>Sin fechas, se incluyen todos los clientes. Con fechas, se incluyen las compras del periodo.</p>
+      </div>
+      <ul id="client-list" class="document-list"></ul>
+      <p id="client-list-feedback" class="dialog-feedback" role="status"></p>
+    </dialog>
+
+    <dialog id="customer-history-dialog" class="dialog" aria-labelledby="history-title">
+      <div class="dialog-heading">
+        <h2 id="history-title">Historial de compras</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar historial"><i data-lucide="x"></i></button>
+      </div>
+      <div id="customer-history-details" class="invoice-selected-client"></div>
+      <ul id="customer-history-list" class="document-list"></ul>
+      <p id="customer-history-feedback" class="dialog-feedback" role="status"></p>
+      <div class="dialog-footer">
+        <button class="button button-outline" id="export-customer-history" type="button"><i data-lucide="download"></i> Descargar Excel</button>
+      </div>
     </dialog>
 
     <dialog id="customer-dialog" class="dialog editor-dialog" aria-labelledby="customer-title">

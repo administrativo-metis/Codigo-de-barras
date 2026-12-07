@@ -1,7 +1,7 @@
 const storageKey = 'codigo-de-barras.clientes.v1';
 const fields = ['customerName', 'customerPhone', 'customerAddress', 'customerNotes'];
 
-function readCustomers() {
+export function readCustomers() {
   try {
     const customers = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
     return Array.isArray(customers) ? customers.filter((customer) => customer?.customerName) : [];
@@ -100,6 +100,7 @@ export function setupCustomers(onSelection) {
       return;
     }
     try {
+      customer.customerId = crypto.randomUUID();
       localStorage.setItem(storageKey, JSON.stringify([customer, ...readCustomers()]));
     } catch {
       feedback.textContent = 'El navegador no pudo guardar el cliente. Revisa el almacenamiento local.';

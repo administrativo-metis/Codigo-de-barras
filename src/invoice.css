@@ -54,3 +54,40 @@
   .invoice-table thead th { font-size: 10px; }
   .invoice-table td input { width: 74px; padding-inline: 4px; }
 }
+
+.dialog.menu-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(320px, calc(100% - 30px));
+  height: 100dvh;
+  max-height: none;
+  border-radius: 18px 0 0 18px;
+  animation: open-drawer .22s ease-out both;
+}
+@keyframes open-drawer { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .dialog.menu-drawer { animation: none; } }
+.menu-trigger { width: 42px; min-height: 42px; }
+.menu-trigger svg { width: 22px; height: 22px; }
+.menu-links { display: grid; gap: 7px; margin-top: 20px; }
+.menu-links button {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; text-align: left;
+}
+.menu-links button:hover { background: #f0f3e8; }
+.report-controls { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin-top: 12px; }
+.report-controls p { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.report-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.report-dates label { min-width: 0; display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.report-dates input { min-inline-size: 0; }
+.document-list .report-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.report-row-actions .button { min-height: 35px; padding-inline: 8px; font-size: 12px; }
+.history-products { margin: 7px 0 0; padding-inline-start: 19px; }
+.history-products li { margin-bottom: 3px; font-size: 13px; }
+#customer-history-list summary { cursor: pointer; font-size: 13px; font-weight: 650; }
+@media (max-width: 490px) {
+  .report-controls { grid-template-columns: 1fr; }
+  .report-controls > .button { justify-self: start; }
+}

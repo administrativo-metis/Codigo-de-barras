@@ -354,8 +354,12 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       ...current.customer,
       notes: data.get('notes').trim(),
       lines: current.lines.map(({ name, quantity, price }) => ({
-        name, quantity, total: money.format(quantity * price.valueAsNumber),
+        name, quantity, unitPrice: price.valueAsNumber, totalAmount: quantity * price.valueAsNumber,
+        total: money.format(quantity * price.valueAsNumber),
       })),
+      subtotalAmount: totals.subtotal,
+      discountAmount: totals.discount,
+      totalAmount: totals.total,
       subtotal: money.format(totals.subtotal),
       discount: totals.discount || totals.percent ? money.format(totals.discount) : '',
       discountPercent: totals.percent || undefined,

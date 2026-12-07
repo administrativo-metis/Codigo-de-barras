@@ -1,22 +1,39 @@
 import { loadRecords } from './records.js';
-
-const dateFormat = new Intl.DateTimeFormat('es-CO', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Bogota',
-});
+import { dateRange, exportReport, filterInvoices, reportDate, reportFile } from './reporting.js';
 
 export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
   const dialog = document.getElementById('documents-dialog');
   const list = document.getElementById('document-list');
   const feedback = document.getElementById('document-list-feedback');
   const views = dialog.querySelectorAll('[data-document-view]');
+  const controls = document.getElementById('document-report');
+  const exportAll = document.getElementById('export-documents');
   let view = 'invoices';
   let openingDraft = false;
+  let visibleInvoices = [];
+  let exporting = false;
+
+  function exportInvoices(button, invoices, filename) {
+    return exportReport(button, feedback, async () => {
+      const { downloadInvoiceReport } = await import('./reports-xlsx.js');
+      await downloadInvoiceReport(invoices, filename);
+    });
+  }
 
   function render(nextView = view) {
     view = nextView;
     list.replaceChildren();
     feedback.textContent = '';
     for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.documentView === view));
+    const draft = view === 'drafts';
+    controls.hidden = draft;
+    exportAll.disabled = true;
+    visibleInvoices = [];
+    const range = dateRange(controls);
+    if (!draft && !range.valid) {
+      feedback.textContent = 'La fecha Desde debe ser anterior o igual a la fecha Hasta.';
+      return;
+    }
 
     let records;
     try {
@@ -25,17 +42,19 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
       feedback.textContent = 'No se pudo leer el historial de documentos en este navegador.';
       return;
     }
-    const documents = records[view];
+    if (!draft) visibleInvoices = filterInvoices(records.invoices, range.from, range.to);
+    const documents = draft ? records.drafts : visibleInvoices;
+    exportAll.disabled = exporting || !visibleInvoices.length;
     if (!documents.length) {
-      feedback.textContent = view === 'drafts' ? 'Aún no hay borradores guardados.' : 'Aún no hay facturas generadas.';
+      feedback.textContent = draft ? 'Aún no hay borradores guardados.' : range.from || range.to
+        ? 'No hay facturas emitidas en este rango.' : 'Aún no hay facturas generadas.';
       return;
     }
 
     for (const entry of documents) {
-      const draft = view === 'drafts';
       const customer = entry.customer?.customerName;
       const title = draft ? customer || 'Borrador sin cliente' : entry.number;
-      const date = dateFormat.format(new Date(draft ? entry.updatedAt : entry.issuedAt));
+      const date = reportDate(draft ? entry.updatedAt : entry.issuedAt);
       const row = document.createElement('li');
       const details = document.createElement('div');
       const heading = document.createElement('strong');
@@ -78,12 +97,33 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
           action.disabled = false;
         }
       });
-      row.append(details, action);
+      const actions = document.createElement('div');
+      actions.className = 'report-row-actions';
+      actions.append(action);
+      if (!draft) {
+        const excel = document.createElement('button');
+        excel.type = 'button';
+        excel.className = 'button button-outline';
+        excel.textContent = 'Excel';
+        excel.setAttribute('aria-label', `Descargar Excel de ${title}`);
+        excel.addEventListener('click', () => void exportInvoices(excel, [entry], `factura-${title}.xlsx`));
+        actions.append(excel);
+      }
+      row.append(details, actions);
       list.append(row);
     }
   }
 
   for (const button of views) button.addEventListener('click', () => render(button.dataset.documentView));
+  controls.addEventListener('input', () => render());
+  exportAll.addEventListener('click', async () => {
+    if (exporting || !visibleInvoices.length) return;
+    const { from, to } = dateRange(controls);
+    exporting = true;
+    await exportInvoices(exportAll, visibleInvoices, reportFile('facturas', from, to));
+    exporting = false;
+    exportAll.disabled = !visibleInvoices.length;
+  });
   document.getElementById('open-documents').addEventListener('click', () => {
     stopCamera();
     render();

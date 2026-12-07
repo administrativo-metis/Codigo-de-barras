@@ -39,3 +39,9 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 2. Permitir guardar una factura incompleta en borrador, incluidos los productos, el cliente seleccionado, los precios ingresados, el descuento y las observaciones. El borrador se conserva sin tomar un consecutivo.
 3. Mostrar las facturas emitidas y los borradores en el menú **Documentos**. Desde allí se pueden volver a descargar los PDF y retomar borradores. Si se abre otro borrador mientras hay un pedido en el listado, guardar el pedido actual antes de cambiarlo.
 4. Guardar el historial y el consecutivo en el navegador que emite la factura. El historial se empieza a registrar con esta función.
+
+### Menú lateral e informes en Excel
+
+1. Mover **Documentos** y **Empresa** a un menú lateral que se abre al tocar el ícono del menú y se desliza hacia la izquierda desde el borde derecho.
+2. Añadir **Clientes** al menú. Mostrar el directorio, el historial de compras de cada cliente, los importes y los productos por factura.
+3. Permitir descargar Excel por factura y por cliente. También ofrecer un consolidado de todas las facturas emitidas o de todos los clientes, con opción de limitarlo a un rango de fechas inclusivo en la zona horaria de Colombia.

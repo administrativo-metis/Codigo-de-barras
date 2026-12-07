@@ -1,16 +1,17 @@
 import {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
-  Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2,
+  Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users,
   X, createIcons,
 } from 'lucide';
 import { exportProducts, findProduct, maxQuantity, sameCode } from './products.js';
 import { setupInvoice } from './invoice.js';
+import { setupCustomerDirectory } from './customer-directory.js';
 import { loadRecords, recordsKey, saveProducts } from './records.js';
 import './style.css';
 
 const icons = {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
-  Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, X,
+  Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users, X,
 };
 const get = (id) => document.getElementById(id);
 const editor = get('editor-dialog');
@@ -446,5 +447,22 @@ window.addEventListener('storage', (event) => {
 });
 
 setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
+setupCustomerDirectory();
+
+const menu = get('main-menu');
+const menuButton = get('open-menu');
+menuButton.addEventListener('click', () => {
+  stopCamera();
+  menu.showModal();
+  menuButton.setAttribute('aria-expanded', 'true');
+});
+menu.addEventListener('close', () => menuButton.setAttribute('aria-expanded', 'false'));
+menu.querySelector('nav').addEventListener('click', (event) => {
+  if (event.target.closest('button')) menu.close();
+}, { capture: true });
+menu.addEventListener('click', (event) => {
+  if (event.target === menu && event.clientX < menu.getBoundingClientRect().left) menu.close();
+});
+
 render();
 renderCamera();
