@@ -1,6 +1,6 @@
 import {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
-  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2,
+  Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2,
   X, createIcons,
 } from 'lucide';
 import { exportProducts, findProduct, loadProducts, maxQuantity, sameCode, saveProducts } from './products.js';
@@ -9,12 +9,13 @@ import './style.css';
 
 const icons = {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
-  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, X,
+  Layers, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, X,
 };
 const get = (id) => document.getElementById(id);
-const preview = get('preview-dialog');
 const editor = get('editor-dialog');
 const deleteDialog = get('delete-dialog');
+const deleteProducts = get('delete-products');
+const cancelProductSelection = get('cancel-product-selection');
 const scanDialog = get('scan-dialog');
 const scanForm = get('scan-form');
 const scanQuantity = scanForm.elements.quantity;
@@ -30,7 +31,8 @@ const formatNumber = new Intl.NumberFormat('es-CO');
 
 let products = [];
 let editing = null;
-let deleting = null;
+let selectingProducts = false;
+const selectedProducts = new Set();
 let scannedProduct = null;
 let lookupBusy = false;
 let exporting = false;
@@ -76,13 +78,21 @@ function actionIcon(name, label, handler, className = '') {
   return button;
 }
 
-function fillProductList(container, reviewing) {
+function renderSelection() {
+  deleteProducts.disabled = selectingProducts ? !selectedProducts.size : !products.length;
+  deleteProducts.querySelector('span').textContent = selectingProducts
+    ? `Eliminar seleccionados (${formatNumber.format(selectedProducts.size)})` : 'Eliminar productos';
+  cancelProductSelection.hidden = !selectingProducts;
+  get('selection-hint').hidden = !selectingProducts;
+}
+
+function fillProductList(container) {
   if (!products.length) {
     const empty = element('div', 'empty');
     empty.append(
       element('span', 'empty-icon', icon('package-open')),
       element('h3', '', 'Aún no hay productos'),
-      element('p', '', reviewing ? 'Usa Agregar producto para continuar.' : 'Escanea un código o agrega tu primer producto.'),
+      element('p', '', 'Escanea un código o agrega tu primer producto.'),
     );
     container.replaceChildren(empty);
     return;
@@ -96,20 +106,25 @@ function fillProductList(container, reviewing) {
     const extra = [product.brand, product.size].filter(Boolean).join(' · ');
     if (extra) details.append(` · ${extra}`);
     info.append(element('strong', 'product-name', name), details);
-    if (reviewing && product.notes) info.append(element('p', 'product-notes', product.notes));
+    if (product.notes) info.append(element('p', 'product-notes', product.notes));
 
     const actions = element('div', 'product-actions', element('span', 'quantity', `× ${formatNumber.format(product.quantity)}`));
     const editLabel = product.name ? `Editar ${name}` : `Completar datos de ${product.code}`;
     actions.append(actionIcon('pencil', editLabel, () => openEditor(product)));
-    if (reviewing) {
-      actions.append(actionIcon('trash-2', `Eliminar ${product.name || product.code}`, () => {
-        deleting = product;
-        get('delete-description').textContent = `¿Eliminar «${product.name || product.code}» y todas sus unidades del registro?`;
-        deleteDialog.showModal();
-      }, 'remove-button'));
-    }
-
     const row = element('li', 'product-row');
+    if (selectingProducts) {
+      row.classList.add('selectable-product');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = selectedProducts.has(product);
+      checkbox.setAttribute('aria-label', `Seleccionar ${product.name || product.code}`);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedProducts.add(product);
+        else selectedProducts.delete(product);
+        renderSelection();
+      });
+      row.append(checkbox);
+    }
     row.append(info, actions);
     list.append(row);
   }
@@ -118,14 +133,13 @@ function fillProductList(container, reviewing) {
 
 function render() {
   const count = formatNumber.format(products.length);
-  get('preview-count').textContent = count;
   get('product-count').textContent = count;
   get('unit-count').textContent = formatNumber.format(products.reduce((total, item) => total + item.quantity, 0));
   get('pending-count').textContent = formatNumber.format(products.filter((item) => !item.name).length);
   exportButton.disabled = exporting || !products.length;
   get('open-invoice').disabled = !products.length;
-  fillProductList(get('session-content'), false);
-  fillProductList(get('preview-content'), true);
+  fillProductList(get('session-content'));
+  renderSelection();
   createIcons({ icons });
 }
 
@@ -154,8 +168,8 @@ function reviewScan(product) {
     get(`scan-${field}-row`).hidden = !product[field];
   }
   get('scan-details').textContent = product.name ? '' : product.source === 'unavailable'
-    ? 'El catálogo no respondió. Si agregas el código, podrás completar los datos en Vista previa.'
-    : 'Puedes agregar el código y completar los datos en Vista previa.';
+    ? 'El catálogo no respondió. Si agregas el código, podrás completar los datos en Productos registrados.'
+    : 'Puedes agregar el código y completar los datos en Productos registrados.';
   get('scan-limit').textContent = remaining <= 0 ? 'Este producto alcanzó la cantidad máxima permitida.' : '';
   scanQuantity.value = '1';
   scanQuantity.max = remaining;
@@ -320,11 +334,26 @@ for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 get('session-add').addEventListener('click', () => openEditor());
-get('preview-add').addEventListener('click', () => openEditor());
-get('open-preview').addEventListener('click', () => {
-  stopCamera();
-  exportFeedback.textContent = '';
-  preview.showModal();
+deleteProducts.addEventListener('click', () => {
+  if (!selectingProducts) {
+    stopCamera();
+    selectingProducts = true;
+    render();
+    get('session-content').querySelector('input[type=checkbox]')?.focus();
+    return;
+  }
+  if (!selectedProducts.size) return;
+  const [first] = selectedProducts;
+  get('delete-description').textContent = selectedProducts.size === 1
+    ? `¿Eliminar «${first.name || first.code}» y todas sus unidades del registro?`
+    : `¿Eliminar ${formatNumber.format(selectedProducts.size)} productos y todas sus unidades del registro?`;
+  deleteDialog.showModal();
+});
+cancelProductSelection.addEventListener('click', () => {
+  selectingProducts = false;
+  selectedProducts.clear();
+  render();
+  deleteProducts.focus();
 });
 
 editorForm.addEventListener('submit', (event) => {
@@ -355,10 +384,12 @@ editorForm.addEventListener('submit', (event) => {
 });
 
 get('confirm-delete').addEventListener('click', () => {
-  products = products.filter((product) => product !== deleting);
+  products = products.filter((product) => !selectedProducts.has(product));
+  selectingProducts = false;
+  selectedProducts.clear();
   deleteDialog.close();
   persist();
-  get('preview-add').focus();
+  (products.length ? deleteProducts : get('session-add')).focus();
 });
 
 exportButton.addEventListener('click', async () => {

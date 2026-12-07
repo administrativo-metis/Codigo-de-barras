@@ -6,8 +6,8 @@ Aplicación web para registrar productos con la cámara del celular y exportar e
 
 1. Abre el sitio por HTTPS en tu celular. Pulsa **Activar cámara**, permite el acceso y centra el código en el marco. También puedes escribir el código y pulsar **Buscar**.
 2. La aplicación consulta el catálogo de alimentos de [Open Food Facts](https://world.openfoodfacts.org/) para mostrar nombre, marca y presentación cuando están disponibles. La consulta envía el código al catálogo y requiere Internet.
-3. En la ventana **Revisar producto**, ajusta la cantidad y pulsa **Agregar** para guardarla. Si el código ya está en la lista, se suma la cantidad confirmada. Si el catálogo no encontró el producto, puedes agregar el código y completar los datos en **Vista previa**. Pulsa **Escanear otro producto** para descartar la lectura y volver a activar la cámara.
-4. Pulsa **Vista previa** para agregar, editar o eliminar productos. Selecciona **Descargar Excel** para obtener el archivo `.xlsx`. Los códigos se exportan como texto y conservan sus ceros iniciales.
+3. En la ventana **Revisar producto**, ajusta la cantidad y pulsa **Agregar** para guardarla. Si el código ya está en la lista, se suma la cantidad confirmada. Si el catálogo no encontró el producto, puedes agregar el código y completar los datos en **Productos registrados**. Pulsa **Escanear otro producto** para descartar la lectura y volver a activar la cámara.
+4. Revisa o edita los productos en **Productos registrados**. Al final del listado, usa **Eliminar productos** para seleccionar y confirmar cuáles quitar, o **Descargar Excel** para obtener el archivo `.xlsx`. Los códigos se exportan como texto y conservan sus ceros iniciales.
 
 El registro queda en el navegador que usaste. Borrar los datos del sitio elimina ese registro. Descarga el Excel si necesitas conservar una copia o compartirla.
 
@@ -34,7 +34,7 @@ El flujo instala con `npm ci`, compila con `npm run build` y publica el director
 ## Generar facturas
 
 1. Abre **Empresa** para guardar el nombre, teléfono, medio de pago, logo y mensaje comercial. Añade las redes que quieras mostrar y el enlace HTTPS de la encuesta o página de calificación.
-2. Registra los productos del pedido y pulsa **Generar factura**. Completa los datos del cliente, los precios unitarios en COP y, si aplica, el descuento en COP. Puedes añadir observaciones o recomendaciones del pedido.
+2. Registra los productos del pedido y pulsa **Generar factura**, debajo de los totales del registro. Crea un cliente o busca uno guardado. Completa los precios unitarios en COP y, si aplica, el descuento en COP. Puedes añadir observaciones o recomendaciones del pedido.
 3. Pulsa **Descargar PDF**. El código QR y los enlaces de redes se pueden tocar en un lector de PDF compatible. El QR también se puede escanear desde una copia impresa.
 
-La configuración de empresa se reutiliza en el mismo navegador. Los datos del cliente y los precios se rellenan para cada factura.
+La configuración de empresa y el directorio de clientes se reutilizan en el mismo navegador. Los precios se rellenan para cada factura.

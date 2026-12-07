@@ -1,4 +1,5 @@
 import './invoice.css';
+import { setupCustomers } from './customers.js';
 
 const companyKey = 'codigo-de-barras.empresa.v1';
 const money = new Intl.NumberFormat('es-CO', {
@@ -112,6 +113,10 @@ export function setupInvoice(getProducts, stopCamera) {
   let companyDraft;
   let invoice;
   let exporting = false;
+  const resetCustomer = setupCustomers((customer) => {
+    invoice.customer = customer;
+    updateDownloadButton();
+  });
 
   function showLogo(logo) {
     if (logo) {
@@ -122,9 +127,9 @@ export function setupInvoice(getProducts, stopCamera) {
     logoPreview.hidden = removeLogo.hidden = !logo;
   }
 
-  function openCompany(continueToInvoice = false) {
+  function openCompany() {
     stopCamera();
-    companyDraft = { logo: company?.logo ?? '', continueToInvoice };
+    companyDraft = { logo: company?.logo ?? '' };
     companyForm.reset();
     companyFeedback.textContent = '';
     for (const field of companyFields) {
@@ -132,7 +137,6 @@ export function setupInvoice(getProducts, stopCamera) {
     }
     fileInput.disabled = removeLogo.disabled = false;
     saveCompany.disabled = false;
-    get('company-required').hidden = !continueToInvoice;
     showLogo(companyDraft.logo);
     companyDialog.showModal();
   }
@@ -165,7 +169,7 @@ export function setupInvoice(getProducts, stopCamera) {
     companyDraft.logo = '';
     showLogo('');
   });
-  get('open-company').addEventListener('click', () => openCompany());
+  get('open-company').addEventListener('click', openCompany);
 
   companyForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -191,7 +195,6 @@ export function setupInvoice(getProducts, stopCamera) {
     }
     company = settings;
     companyDialog.close();
-    if (companyDraft.continueToInvoice) openInvoice();
   });
 
   function updateTotals() {
@@ -213,17 +216,17 @@ export function setupInvoice(getProducts, stopCamera) {
     return { subtotal, discount, total: subtotal - discount, valid };
   }
 
-  function openInvoice() {
-    const products = getProducts();
-    if (!products.length) return;
+  function invoiceCompany() {
+    const companySummary = get('invoice-company');
+    const footer = get('invoice-footer');
+    companySummary.hidden = footer.hidden = !company;
+    get('invoice-company-missing').hidden = Boolean(company);
     if (!company) {
-      openCompany(true);
-      return;
+      companySummary.replaceChildren();
+      footer.replaceChildren();
+      return { business: null, qr: null };
     }
 
-    stopCamera();
-    invoiceForm.reset();
-    const lines = products.map(priceRow);
     const socials = Object.entries(socialFields).flatMap(([key, label]) => {
       const url = httpsLink(company[key]);
       return url ? [{ label, url }] : [];
@@ -231,7 +234,6 @@ export function setupInvoice(getProducts, stopCamera) {
     const business = { ...company, socials, survey: httpsLink(company.survey) };
     const headline = node('div');
     headline.append(node('strong', business.name), node('p', `Tel. ${business.phone}`), node('p', `Medio de pago: ${business.payment}`));
-    const companySummary = get('invoice-company');
     companySummary.replaceChildren(headline);
     if (business.logo) companySummary.prepend(logoImage(business.logo));
 
@@ -243,7 +245,7 @@ export function setupInvoice(getProducts, stopCamera) {
     if (socials.length) message.append(links);
     const survey = externalLink('Califica nuestro servicio', business.survey);
     survey.className = 'invoice-survey';
-    get('invoice-footer').replaceChildren(message, survey);
+    footer.replaceChildren(message, survey);
     const qr = import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(business.survey, {
       width: 360, margin: 4, errorCorrectionLevel: 'M',
     })).then((imageData) => {
@@ -253,9 +255,23 @@ export function setupInvoice(getProducts, stopCamera) {
       survey.prepend(image);
       return imageData;
     }).catch(() => null);
-    invoice = { business, lines, qr };
+    return { business, qr };
+  }
+
+  function updateDownloadButton() {
+    download.disabled = exporting || !invoice.business || !invoice.customer;
+  }
+
+  function openInvoice() {
+    const products = getProducts();
+    if (!products.length) return;
+    stopCamera();
+    invoiceForm.reset();
+    resetCustomer();
+    const lines = products.map(priceRow);
+    invoice = { ...invoiceCompany(), lines, customer: null };
     get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
-    download.disabled = exporting;
+    updateDownloadButton();
     updateTotals();
     invoiceDialog.showModal();
   }
@@ -267,21 +283,14 @@ export function setupInvoice(getProducts, stopCamera) {
 
   invoiceForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (exporting) return;
+    if (exporting || !invoice.business || !invoice.customer) return;
     const totals = updateTotals();
     const data = new FormData(invoiceForm);
-    const customerName = data.get('customerName').trim();
-    if (!totals.valid || !customerName) {
-      if (!customerName) invoiceFeedback.textContent = 'Escribe el nombre del cliente.';
-      return;
-    }
+    if (!totals.valid) return;
     const current = invoice;
     const documentData = {
       business: current.business,
-      customerName,
-      customerPhone: data.get('customerPhone').trim(),
-      customerAddress: data.get('customerAddress').trim(),
-      customerNotes: data.get('customerNotes').trim(),
+      ...current.customer,
       notes: data.get('notes').trim(),
       lines: current.lines.map(({ name, quantity, price }) => ({
         name, quantity, total: money.format(quantity * price.valueAsNumber),
@@ -302,7 +311,7 @@ export function setupInvoice(getProducts, stopCamera) {
       if (invoice === current) invoiceFeedback.textContent = 'No se pudo generar el PDF. Inténtalo de nuevo.';
     } finally {
       exporting = false;
-      download.disabled = false;
+      updateDownloadButton();
     }
   });
 }

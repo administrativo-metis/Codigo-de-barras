@@ -44,8 +44,6 @@ h1 { font-size: clamp(2.1rem, 4.6vw, 3.45rem); line-height: 1.04; letter-spacing
 .button-outline:disabled { color: #65705a; background: #f5f7f1; }
 .button-danger { background: #a32e24; color: #fff; }
 .button-danger:hover { background: #84231b; }
-.button-count { min-width: 23px; border-radius: 6px; background: #25321915; padding: 2px 4px; text-align: center; }
-#open-preview { min-width: 148px; }
 
 .layout { display: grid; grid-template-columns: minmax(310px, .82fr) minmax(0, 1.18fr); gap: 21px; align-items: stretch; padding-bottom: 40px; }
 .panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 3px 8px #202b1206; overflow: hidden; }
@@ -88,7 +86,12 @@ textarea { resize: vertical; }
 .stat-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 630; color: var(--muted); }
 .stat-label svg { width: 15px; height: 15px; color: var(--olive); }
 .stat strong { display: block; margin-top: 7px; overflow-wrap: anywhere; font-size: 25px; line-height: 1; letter-spacing: -.055em; }
+.session-invoice { margin: 0 23px 15px; }
+.session-hint { margin: 0 23px 6px; color: var(--muted); font-size: 13px; }
 .session-content { display: flex; flex: 1; flex-direction: column; min-height: 211px; padding: 0 23px 16px; }
+.session-actions { padding: 0 23px 14px; }
+.session-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+#delete-products:not(:disabled) { color: #a32e24; }
 .empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 1px dashed #dce3d1; border-radius: 13px; padding: 24px 14px; background: #fcfdf9; }
 .empty-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--olive); background: #edf3df; margin-bottom: 11px; }
 .empty h3 { margin: 0 0 5px; font-size: 15px; }
@@ -99,6 +102,8 @@ textarea { resize: vertical; }
 
 .product-list { list-style: none; margin: 0; padding: 0; }
 .product-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--line); }
+.selectable-product { grid-template-columns: auto minmax(0, 1fr) auto; }
+.selectable-product input { width: 20px; height: 20px; accent-color: var(--olive); margin: 0 2px; }
 .product-row:last-child { border-bottom: 0; }
 .product-name { display: block; font-size: 14px; overflow-wrap: anywhere; }
 .product-details, .product-notes { margin-top: 4px; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
@@ -107,15 +112,11 @@ textarea { resize: vertical; }
 .quantity { background: #edf3df; padding: 5px 8px; border-radius: 7px; font-size: 12px; font-weight: 750; }
 .icon-button { display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
 .icon-button svg { width: 17px; height: 17px; }
-.remove-button { color: #a32e24; }
-.remove-button:hover { background: #fdf0ed; }
 
 .dialog { width: min(640px, calc(100% - 26px)); max-height: calc(100dvh - 26px); overflow: auto; color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: 0 15px 70px #18201640; }
 .dialog::backdrop { background: #1b251b8a; }
 .dialog-heading, .dialog-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .dialog-footer { justify-content: flex-end; margin-top: 16px; }
-.preview-content { margin-top: 14px; }
-.preview-content .empty { min-height: 130px; }
 .editor-dialog { max-width: 470px; }
 .scan-summary { margin: 15px 0; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: #f6f8f0; overflow-wrap: anywhere; }
 .scan-name { font-size: 16px; font-weight: 750; }
@@ -154,7 +155,9 @@ textarea { resize: vertical; }
   .stat { padding: 9px 6px; }
   .stat-label { gap: 4px; font-size: 11px; }
   .stat-label svg { width: 13px; height: 13px; }
-  .session-content, .session-footer { padding-inline: 13px; }
+  .session-content, .session-actions, .session-footer { padding-inline: 13px; }
+  .session-invoice, .session-hint { margin-inline: 13px; }
+  .session-invoice .button { width: 100%; }
   .dialog { padding: 14px; }
   .dialog-footer { flex-wrap: wrap; }
 }

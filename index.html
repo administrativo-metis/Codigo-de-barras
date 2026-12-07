@@ -25,10 +25,6 @@
           <h1>Registro de productos</h1>
           <p>Escanea códigos de barras, revisa tu lista y expórtala a Excel.</p>
         </div>
-        <div class="intro-actions">
-          <button class="button button-outline" id="open-preview"><i data-lucide="list-checks"></i> Vista previa <span class="button-count" id="preview-count">0</span></button>
-          <button class="button button-primary" id="open-invoice" disabled><i data-lucide="receipt-text"></i> Generar factura</button>
-        </div>
       </div>
 
       <div class="layout">
@@ -70,7 +66,19 @@
             <div class="stat"><span class="stat-label"><i data-lucide="layers"></i> Unidades</span><strong id="unit-count">0</strong></div>
             <div class="stat"><span class="stat-label"><i data-lucide="circle-alert"></i> Sin nombre</span><strong id="pending-count">0</strong></div>
           </div>
+          <div class="session-invoice">
+            <button class="button button-primary" id="open-invoice" disabled><i data-lucide="receipt-text"></i> Generar factura</button>
+          </div>
+          <p id="selection-hint" class="session-hint" hidden>Selecciona los productos que quieres eliminar.</p>
           <div class="session-content" id="session-content"></div>
+          <div class="session-actions">
+            <div class="session-buttons">
+              <button class="button button-outline" id="delete-products" disabled><i data-lucide="trash-2"></i> <span>Eliminar productos</span></button>
+              <button class="button button-outline" id="cancel-product-selection" hidden>Cancelar selección</button>
+              <button class="button button-outline" id="export-button" disabled><i data-lucide="download"></i> Descargar Excel</button>
+            </div>
+            <p class="dialog-feedback" id="export-feedback" role="status"></p>
+          </div>
           <div class="session-footer"><i data-lucide="database"></i> Catálogo de alimentos <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts <i data-lucide="arrow-up-right"></i></a></div>
         </section>
       </div>
@@ -97,19 +105,6 @@
           <button class="button button-primary" id="scan-add" type="submit"><i data-lucide="plus"></i> Agregar</button>
         </div>
       </form>
-    </dialog>
-
-    <dialog id="preview-dialog" class="dialog preview-dialog" aria-labelledby="preview-title">
-      <div class="dialog-heading">
-        <div><h2 id="preview-title">Vista previa</h2><p>Agrega, edita o elimina productos antes de exportar.</p></div>
-        <button class="icon-button" type="button" data-close aria-label="Cerrar vista previa"><i data-lucide="x"></i></button>
-      </div>
-      <div id="preview-content" class="preview-content"></div>
-      <div class="dialog-footer">
-        <button class="button button-outline" id="preview-add"><i data-lucide="plus"></i> Agregar producto</button>
-        <button class="button button-primary" id="export-button"><i data-lucide="download"></i> Descargar Excel</button>
-      </div>
-      <p class="dialog-feedback" id="export-feedback" role="status"></p>
     </dialog>
 
     <dialog id="editor-dialog" class="dialog editor-dialog" aria-labelledby="editor-title">
@@ -148,7 +143,6 @@
           <div><h2 id="company-title">Configuración de empresa</h2><p>Estos datos se guardan en este navegador.</p></div>
           <button class="icon-button" type="button" data-close aria-label="Cerrar configuración"><i data-lucide="x"></i></button>
         </div>
-        <p id="company-required" class="dialog-feedback" hidden>Configura la empresa para generar la factura.</p>
         <div class="invoice-fields">
           <label class="wide-field">Nombre de la empresa<input name="name" maxlength="100" required></label>
           <label>Teléfono<input name="phone" type="tel" maxlength="35" required></label>
@@ -178,15 +172,17 @@
           <h2 id="invoice-title">Generar factura</h2>
           <button class="icon-button" type="button" data-close aria-label="Cerrar factura"><i data-lucide="x"></i></button>
         </div>
-        <div id="invoice-company" class="invoice-company"></div>
+        <div id="invoice-company" class="invoice-company" hidden></div>
+        <p id="invoice-company-missing" class="dialog-feedback" hidden>Guarda la configuración desde Empresa para habilitar la descarga del PDF.</p>
         <fieldset class="invoice-section">
-          <legend>Información del cliente</legend>
-          <div class="invoice-fields">
-            <label>Nombre del cliente<input name="customerName" maxlength="120" required autocomplete="name"></label>
-            <label>Teléfono de contacto<input name="customerPhone" maxlength="35" type="tel" autocomplete="tel"></label>
-            <label class="wide-field">Dirección<input name="customerAddress" maxlength="200" autocomplete="street-address"></label>
-            <label class="wide-field">Observaciones del cliente<textarea name="customerNotes" rows="2" maxlength="500"></textarea></label>
+          <legend>Cliente</legend>
+          <div class="invoice-client-actions">
+            <label>Buscar cliente<input id="customer-search" type="search" placeholder="Nombre, teléfono o dirección" autocomplete="off"></label>
+            <button class="button button-outline" id="create-customer" type="button"><i data-lucide="plus"></i> Nuevo cliente</button>
           </div>
+          <div id="invoice-selected-client" class="invoice-selected-client" hidden></div>
+          <p id="customer-search-status" class="dialog-feedback" role="status"></p>
+          <ul id="customer-results" class="customer-results" aria-label="Clientes guardados"></ul>
         </fieldset>
         <fieldset class="invoice-section">
           <legend>Pedido</legend>
@@ -203,11 +199,31 @@
           </div>
         </fieldset>
         <label class="invoice-notes">Observaciones o recomendaciones<textarea name="notes" rows="3" maxlength="900"></textarea></label>
-        <div id="invoice-footer" class="invoice-company invoice-footer"></div>
+        <div id="invoice-footer" class="invoice-company invoice-footer" hidden></div>
         <p class="dialog-feedback" id="invoice-feedback" role="status"></p>
         <div class="dialog-footer">
           <button class="button button-outline" type="button" data-close>Cerrar</button>
           <button class="button button-primary" id="download-invoice" type="submit"><i data-lucide="download"></i> Descargar PDF</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="customer-dialog" class="dialog editor-dialog" aria-labelledby="customer-title">
+      <form id="customer-form">
+        <div class="dialog-heading">
+          <h2 id="customer-title">Nuevo cliente</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar formulario de cliente"><i data-lucide="x"></i></button>
+        </div>
+        <div class="invoice-fields">
+          <label>Nombre del cliente<input name="customerName" maxlength="120" required autocomplete="name"></label>
+          <label>Teléfono de contacto<input name="customerPhone" maxlength="35" type="tel" autocomplete="tel"></label>
+          <label class="wide-field">Dirección<input name="customerAddress" maxlength="200" autocomplete="street-address"></label>
+          <label class="wide-field">Observaciones del cliente<textarea name="customerNotes" rows="2" maxlength="500"></textarea></label>
+        </div>
+        <p id="customer-feedback" class="dialog-feedback" role="status"></p>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cancelar</button>
+          <button class="button button-primary" type="submit">Guardar cliente</button>
         </div>
       </form>
     </dialog>

@@ -11,8 +11,8 @@ Crear una aplicación web para registrar productos desde el celular y publicarla
 1. **Escanear.** Leer códigos de barras con la cámara del celular.
 2. **Identificar.** Mostrar la información del producto correspondiente al código escaneado.
 3. **Consolidar.** Reunir la información de los productos en un registro a medida que se escanean.
-4. **Revisar y corregir.** Incluir un botón **Vista previa** desde el cual se pueda agregar, editar y eliminar información del registro.
-5. **Exportar.** Después de revisar el registro, generar un archivo Excel con toda la información registrada.
+4. **Revisar y corregir.** Agregar y editar en **Productos registrados**. Al final del listado, permitir seleccionar uno o varios productos y confirmar su eliminación.
+5. **Exportar.** Incluir al final de **Productos registrados** la descarga de un archivo Excel con toda la información registrada.
 
 ### Repositorio de publicación
 
@@ -31,3 +31,4 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 3. Incluir un campo separado de observaciones y recomendaciones para el pedido.
 4. Mostrar al final las redes sociales configuradas y el mensaje comercial o eslogan de la empresa. Incluir un código QR que se pueda tocar o escanear para abrir la encuesta de satisfacción o calificación del servicio.
 5. Ofrecer una configuración de empresa para cargar el logo y editar los datos, redes, eslogan y enlace de la encuesta. En GitHub Pages la configuración se guarda en el navegador del dispositivo que la administra.
+6. Ubicar **Generar factura** debajo de los totales de productos, antes del listado. En la factura debe ser posible crear y guardar un cliente o buscar uno existente por nombre, teléfono o dirección. Reutilizar la empresa guardada en **Empresa** y usar el cliente seleccionado para el PDF. El directorio de clientes se guarda en el mismo navegador.
