@@ -1,4 +1,6 @@
-# Código de barras
+# Cuenta Exprés
+
+**Cuenta Lista · Cobro fácil**
 
 Aplicación web para registrar productos con la cámara del celular y exportar el registro a Excel. Los datos se guardan en el navegador de cada dispositivo.
 

@@ -1,4 +1,6 @@
-# Especificaciones de la aplicación de códigos de barras
+# Especificaciones de Cuenta Exprés
+
+El lema de la aplicación es **Cuenta Lista · Cobro fácil**.
 
 ## 7 de diciembre de 2026
 

@@ -4,14 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f8f3">
-    <meta name="description" content="Escanea, revisa y exporta un registro de productos a Excel.">
+    <meta name="description" content="Escanea productos, genera facturas y consulta cuánto te debe cada cliente desde tu celular.">
     <link rel="icon" type="image/svg+xml" href="./public-mark.svg">
-    <title>Registro de productos · Código de barras</title>
+    <title>Cuenta Exprés</title>
   </head>
   <body>
     <header class="topbar">
       <div class="shell topbar-inner">
-        <div class="brand"><span class="brand-mark"><i data-lucide="scan-barcode"></i></span><span>Código de barras</span></div>
+        <div class="brand">
+          <span class="brand-mark"><i data-lucide="scan-barcode"></i></span>
+          <div>
+            <span>Cuenta Exprés</span>
+            <span class="brand-tagline">Cuenta Lista · Cobro fácil</span>
+          </div>
+        </div>
         <div class="topbar-actions">
           <span class="storage" id="storage-status"><i data-lucide="hard-drive"></i> Guardado en este dispositivo</span>
           <button class="icon-button menu-trigger" id="open-menu" type="button" aria-label="Abrir menú" aria-controls="main-menu" aria-expanded="false"><i data-lucide="menu"></i></button>
@@ -23,7 +29,7 @@
       <div class="intro">
         <div>
           <h1>Registro de productos</h1>
-          <p>Escanea códigos de barras, revisa tu lista y expórtala a Excel.</p>
+          <p>Escanea productos, genera facturas y consulta cuánto te debe cada cliente.</p>
         </div>
       </div>
 
