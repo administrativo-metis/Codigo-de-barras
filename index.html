@@ -279,6 +279,11 @@
         <button class="icon-button" type="button" data-close aria-label="Cerrar historial"><i data-lucide="x"></i></button>
       </div>
       <div id="customer-history-details" class="invoice-selected-client"></div>
+      <dl class="account-totals" aria-label="Totales del cliente en pesos colombianos">
+        <div><dt>Facturado</dt><dd id="customer-history-billed">$ 0</dd></div>
+        <div><dt>Cobrado</dt><dd id="customer-history-paid">$ 0</dd></div>
+        <div><dt>Saldo pendiente</dt><dd id="customer-history-due">$ 0</dd></div>
+      </dl>
       <ul id="customer-history-list" class="document-list"></ul>
       <p id="customer-history-feedback" class="dialog-feedback" role="status"></p>
       <div class="dialog-footer">

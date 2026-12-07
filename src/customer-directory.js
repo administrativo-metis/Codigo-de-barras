@@ -1,9 +1,10 @@
 import { customerKey, readCustomers } from './customers.js';
+import { invoiceBalance } from './payments.js';
 import { loadRecords } from './records.js';
-import { copAmount, dateRange, exportReport, filterInvoices, formatMoney, reportDate, reportFile } from './reporting.js';
+import { dateRange, exportReport, filterInvoices, formatMoney, reportDate, reportFile } from './reporting.js';
 
 function withPurchases(customers, invoices) {
-  const groups = customers.map((customer) => ({ customer, invoices: [], total: 0 }));
+  const groups = customers.map((customer) => ({ customer, invoices: [], total: 0, paid: 0 }));
   const byCustomer = new Map();
   for (const group of groups) {
     const key = customerKey(group.customer);
@@ -12,8 +13,10 @@ function withPurchases(customers, invoices) {
   for (const invoice of invoices) {
     const group = byCustomer.get(customerKey(invoice));
     if (group) {
+      const { billed, paid } = invoiceBalance(invoice);
       group.invoices.push(invoice);
-      group.total += copAmount(invoice.totalAmount, invoice.total);
+      group.total += billed;
+      group.paid += paid;
     }
   }
   return groups;
@@ -63,7 +66,7 @@ export function setupCustomerDirectory() {
 
   function openHistory(group) {
     current = group;
-    const { customer, invoices, total } = group;
+    const { customer, invoices, total, paid } = group;
     const { from, to } = dateRange(controls);
     const details = get('customer-history-details');
     details.replaceChildren(element('strong', customer.customerName));
@@ -71,7 +74,9 @@ export function setupCustomerDirectory() {
     if (contact) details.append(element('p', contact));
     if (customer.customerNotes) details.append(element('p', customer.customerNotes));
     if (from || to) details.append(element('p', `Periodo: ${from || 'inicio'} a ${to || 'hoy'}`));
-    details.append(element('p', `Total de compras: ${formatMoney(total)}`));
+    get('customer-history-billed').textContent = formatMoney(total);
+    get('customer-history-paid').textContent = formatMoney(paid);
+    get('customer-history-due').textContent = formatMoney(total - paid);
 
     get('customer-history-list').replaceChildren(...invoices.map((invoice) => {
       const row = element('li');
