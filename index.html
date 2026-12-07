@@ -91,7 +91,7 @@
       </div>
       <nav class="menu-links" aria-label="Opciones de la aplicación">
         <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
-        <button type="button" id="open-company"><i data-lucide="settings"></i> Empresa</button>
+        <button type="button" id="open-company"><i data-lucide="settings"></i> Empresas</button>
         <button type="button" id="open-customers"><i data-lucide="users"></i> Clientes</button>
       </nav>
     </dialog>
@@ -152,11 +152,15 @@
     <dialog id="company-dialog" class="dialog company-dialog" aria-labelledby="company-title">
       <form id="company-form">
         <div class="dialog-heading">
-          <div><h2 id="company-title">Configuración de empresa</h2><p>Estos datos se guardan en este navegador.</p></div>
+          <div><h2 id="company-title">Empresas</h2><p>Estos datos se guardan en este navegador.</p></div>
           <button class="icon-button" type="button" data-close aria-label="Cerrar configuración"><i data-lucide="x"></i></button>
         </div>
-        <div class="invoice-fields">
-          <label class="wide-field">Nombre de la empresa<input name="name" maxlength="100" required></label>
+        <div class="company-selector">
+          <label>Empresas guardadas<select id="company-picker"></select></label>
+          <button class="button button-outline" id="new-company" type="button"><i data-lucide="plus"></i> Nueva empresa</button>
+        </div>
+        <div class="invoice-fields" id="company-settings">
+          <label class="wide-field">Razón social<input name="name" maxlength="100" required></label>
           <label>Teléfono<input name="phone" type="tel" maxlength="35" required></label>
           <label>Medio de pago<input name="payment" maxlength="140" placeholder="Ej. Transferencia o efectivo" required></label>
           <div class="logo-field wide-field">
@@ -184,8 +188,11 @@
           <h2 id="invoice-title">Generar factura</h2>
           <button class="icon-button" type="button" data-close aria-label="Cerrar factura"><i data-lucide="x"></i></button>
         </div>
+        <div class="company-selector">
+          <label>Empresa que factura<select id="invoice-company-picker" name="company" required></select></label>
+        </div>
         <div id="invoice-company" class="invoice-company" hidden></div>
-        <p id="invoice-company-missing" class="dialog-feedback" hidden>Guarda la configuración desde Empresa para habilitar la descarga del PDF.</p>
+        <p id="invoice-company-missing" class="dialog-feedback" hidden>Agrega una empresa desde el menú Empresas para habilitar la facturación.</p>
         <fieldset class="invoice-section">
           <legend>Cliente</legend>
           <div class="invoice-client-actions">
@@ -232,6 +239,10 @@
         <button class="button button-outline" type="button" data-document-view="invoices" aria-pressed="true">Facturas</button>
         <button class="button button-outline" type="button" data-document-view="drafts" aria-pressed="false">Borradores</button>
       </nav>
+      <details id="document-company-filter" class="document-company-filter" hidden>
+        <summary id="document-company-summary">Empresas: todas</summary>
+        <fieldset id="document-company-options" aria-label="Empresas de los documentos"></fieldset>
+      </details>
       <div id="document-report" class="report-controls">
         <div class="report-dates" aria-label="Fechas de las facturas" role="group">
           <label>Desde<input type="date" name="from"></label>

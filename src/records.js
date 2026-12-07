@@ -1,3 +1,5 @@
+import { companyIdFor, legacyCompanyId } from './companies.js';
+
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
 
@@ -68,7 +70,7 @@ export function resumeDraft(id) {
     if (records.activeDraftId !== id) {
       if (records.products.length) {
         const current = records.drafts.find((entry) => entry.id === records.activeDraftId);
-        writeDraft(records, current ?? { customer: null, prices: [], discountPercent: '', notes: '' });
+        writeDraft(records, current ?? { companyId: '', customer: null, prices: [], discountPercent: '', notes: '' });
       }
       records.products = draft.products;
       records.activeDraftId = id;
@@ -78,10 +80,24 @@ export function resumeDraft(id) {
   });
 }
 
+function nextInvoiceNumber(records, companyId) {
+  const saved = records.nextNumbers?.[companyId];
+  if (saved) return saved;
+
+  let last = companyId === legacyCompanyId ? (records.nextNumber ?? 1) - 1 : 0;
+  for (const invoice of records.invoices) {
+    if (companyIdFor(invoice) !== companyId) continue;
+    const visibleNumber = /^FAC-(\d+)$/.exec(invoice.number);
+    if (visibleNumber) last = Math.max(last, Number(visibleNumber[1]));
+  }
+  return last + 1;
+}
+
 export function issueInvoice(products, draftId, data, preparePdf) {
   return changeRecords((records) => {
     checkProducts(records, products, draftId);
-    const number = `FAC-${String(records.nextNumber).padStart(6, '0')}`;
+    const nextNumber = nextInvoiceNumber(records, data.companyId);
+    const number = `FAC-${String(nextNumber).padStart(6, '0')}`;
     const document = { ...data, number, issuedAt: new Date().toISOString() };
     const download = preparePdf(document);
     const { logo, ...business } = document.business;
@@ -93,7 +109,8 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       drafts: records.drafts.filter(({ id }) => id !== draftId),
       invoices: [{ ...document, business, logoIndex: logo ? logos.indexOf(logo) : -1 }, ...records.invoices],
       logos,
-      nextNumber: records.nextNumber + 1,
+      nextNumber: data.companyId === legacyCompanyId ? nextNumber + 1 : records.nextNumber,
+      nextNumbers: { ...records.nextNumbers, [data.companyId]: nextNumber + 1 },
     });
     return { number, download };
   });

@@ -25,11 +25,11 @@ function invoiceSheets(invoices) {
       copAmount(invoice.discountAmount, invoice.discount), copAmount(invoice.totalAmount, invoice.total), invoice.notes ?? '',
     ])),
     sheet('Productos', [
-      'Consecutivo', 'Fecha (Colombia)', 'Cliente', 'Producto', 'Cantidad', 'Precio unitario (COP)', 'Precio total (COP)',
+      'Consecutivo', 'Fecha (Colombia)', 'Empresa', 'Cliente', 'Producto', 'Cantidad', 'Precio unitario (COP)', 'Precio total (COP)',
     ], invoices.flatMap((invoice) => invoice.lines.map((line) => {
       const total = copAmount(line.totalAmount, line.total);
       return [
-        invoice.number, invoiceDay(invoice.issuedAt), invoice.customerName, line.name, line.quantity,
+        invoice.number, invoiceDay(invoice.issuedAt), invoice.business?.name ?? '', invoice.customerName, line.name, line.quantity,
         line.unitPrice ?? (line.quantity ? total / line.quantity : 0), total,
       ];
     }))),

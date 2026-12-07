@@ -2,6 +2,9 @@
 .topbar-actions { justify-content: flex-end; }
 .company-button { min-height: 36px; }
 .company-dialog { max-width: 555px; }
+.company-selector { display: flex; align-items: end; gap: 8px; margin-top: 14px; }
+.company-selector label { flex: 1; min-width: 0; display: grid; gap: 5px; font-size: 13px; font-weight: 700; }
+.company-selector select { width: 100%; min-width: 0; padding: 10px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .dialog.invoice-dialog { width: min(720px, calc(100% - 26px)); }
 .invoice-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .invoice-fields > label, .logo-field label, .invoice-notes { display: grid; align-content: start; gap: 5px; font-size: 13px; font-weight: 700; }
@@ -79,6 +82,11 @@
 .menu-links button:hover { background: #f0f3e8; }
 .report-controls { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; margin-top: 12px; }
 .report-controls p { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.document-company-filter { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.document-company-filter summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.document-company-filter fieldset { display: grid; gap: 7px; border: 0; padding: 7px 0 0; margin: 0; }
+.document-company-filter label { display: flex; align-items: center; gap: 7px; font-size: 13px; overflow-wrap: anywhere; }
+.document-company-filter input { width: 17px; height: 17px; margin: 0; accent-color: var(--olive); }
 .report-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .report-dates label { min-width: 0; display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
 .report-dates input { min-inline-size: 0; }

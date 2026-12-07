@@ -88,7 +88,8 @@ export function setupCustomerDirectory() {
         products.append(element('li', `${line.name} × ${line.quantity} · ${line.total || formatMoney(line.totalAmount)}`));
       }
       transaction.append(element('summary', 'Ver productos'), products);
-      body.append(element('strong', invoice.number), element('span', `${reportDate(invoice.issuedAt)} · ${invoice.total || formatMoney(invoice.totalAmount)}`), transaction);
+      const meta = [invoice.business?.name, reportDate(invoice.issuedAt), invoice.total || formatMoney(invoice.totalAmount)];
+      body.append(element('strong', invoice.number), element('span', meta.filter(Boolean).join(' · ')), transaction);
       row.append(body);
       return row;
     }));

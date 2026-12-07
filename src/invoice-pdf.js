@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
+import { companyFilePart } from './companies.js';
 
 const margin = 17;
 const dark = [34, 41, 29];
@@ -113,5 +114,5 @@ export function prepareInvoicePdf(invoice) {
   y += 32;
   text('Califica nuestro servicio', { bold: true, color: [54, 85, 37], url: business.survey });
 
-  return () => pdf.save(`factura-${invoice.number}-${fileDate}.pdf`);
+  return () => pdf.save(`factura-${invoice.number}-${companyFilePart(invoice.business.name)}-${fileDate}.pdf`);
 }

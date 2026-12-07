@@ -2,33 +2,14 @@ import './invoice.css';
 import { setupCustomers } from './customers.js';
 import { setupDocuments } from './documents.js';
 import { issueInvoice, loadRecords, resumeDraft, saveDraft } from './records.js';
+import { companyOptions, httpsLink, legacyCompanyId, readCompanies } from './companies.js';
+import { setupCompanyAdmin } from './company-admin.js';
 
-const companyKey = 'codigo-de-barras.empresa.v1';
 const money = new Intl.NumberFormat('es-CO', {
   style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0,
 });
-const companyFields = ['name', 'phone', 'payment', 'instagram', 'facebook', 'whatsapp', 'survey', 'slogan'];
 const socialFields = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp' };
 const maximumUnitPrice = 999999999;
-
-function httpsLink(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
-  } catch {
-    return '';
-  }
-}
-
-function companyFromStorage() {
-  try {
-    const company = JSON.parse(localStorage.getItem(companyKey));
-    if (!company?.name || !company.phone || !company.payment || !company.slogan || !httpsLink(company.survey)) return null;
-    return company;
-  } catch {
-    return null;
-  }
-}
 
 function node(tag, text) {
   const element = document.createElement(tag);
@@ -42,30 +23,6 @@ function externalLink(label, url) {
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   return link;
-}
-
-async function readLogo(file) {
-  const mimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!mimeTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
-    throw new Error('Usa una imagen PNG, JPG o WebP de hasta 8 MB.');
-  }
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const scale = Math.min(1, 720 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', 0.9);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }
 
 function logoImage(logo) {
@@ -107,108 +64,22 @@ async function surveyQr(url) {
 
 export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
   const get = (id) => document.getElementById(id);
-  const companyDialog = get('company-dialog');
-  const companyForm = get('company-form');
-  const companyFeedback = get('company-feedback');
-  const fileInput = companyForm.elements.logo;
-  const logoPreview = get('company-logo-preview');
-  const removeLogo = get('remove-company-logo');
-  const saveCompany = get('save-company');
   const invoiceDialog = get('invoice-dialog');
   const invoiceForm = get('invoice-form');
   const invoiceFeedback = get('invoice-feedback');
+  const companyPicker = get('invoice-company-picker');
   const discountField = invoiceForm.elements.discount;
   const download = get('download-invoice');
   const saveDraftButton = get('save-invoice-draft');
   const closeInvoice = invoiceDialog.querySelectorAll('[data-close]');
   const invoiceFields = invoiceForm.querySelectorAll('fieldset, textarea[name=notes]');
 
-  let company = companyFromStorage();
-  let companyDraft;
   let invoice;
+  let invoiceCompanies = [];
   let busy = false;
   const resetCustomer = setupCustomers((customer) => {
     invoice.customer = customer;
     updateDownloadButton();
-  });
-
-  function showLogo(logo) {
-    if (logo) {
-      logoPreview.src = logo;
-    } else {
-      logoPreview.removeAttribute('src');
-    }
-    logoPreview.hidden = removeLogo.hidden = !logo;
-  }
-
-  function openCompany() {
-    stopCamera();
-    companyDraft = { logo: company?.logo ?? '' };
-    companyForm.reset();
-    companyFeedback.textContent = '';
-    for (const field of companyFields) {
-      companyForm.elements[field].value = company?.[field] ?? '';
-    }
-    fileInput.disabled = removeLogo.disabled = false;
-    saveCompany.disabled = false;
-    showLogo(companyDraft.logo);
-    companyDialog.showModal();
-  }
-
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    const draft = companyDraft;
-    fileInput.disabled = removeLogo.disabled = true;
-    saveCompany.disabled = true;
-    companyFeedback.textContent = '';
-    try {
-      const logo = await readLogo(file);
-      if (companyDraft !== draft) return;
-      draft.logo = logo;
-      showLogo(logo);
-    } catch {
-      if (companyDraft !== draft) return;
-      companyFeedback.textContent = 'No se pudo cargar el logo. Usa una imagen PNG, JPG o WebP de hasta 8 MB.';
-    } finally {
-      if (companyDraft === draft) {
-        fileInput.value = '';
-        fileInput.disabled = removeLogo.disabled = false;
-        saveCompany.disabled = false;
-      }
-    }
-  });
-
-  removeLogo.addEventListener('click', () => {
-    companyDraft.logo = '';
-    showLogo('');
-  });
-  get('open-company').addEventListener('click', openCompany);
-
-  companyForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (saveCompany.disabled) return;
-    const values = Object.fromEntries(companyFields.map((field) => [field, companyForm.elements[field].value.trim()]));
-    if (!values.name || !values.phone || !values.payment || !values.slogan) {
-      companyFeedback.textContent = 'Completa el nombre, el teléfono, el medio de pago y el eslogan.';
-      return;
-    }
-    for (const field of [...Object.keys(socialFields), 'survey']) {
-      if (values[field] && !httpsLink(values[field])) {
-        companyFeedback.textContent = 'Usa enlaces seguros que comiencen por https://.';
-        companyForm.elements[field].focus();
-        return;
-      }
-    }
-    const settings = { ...values, logo: companyDraft.logo };
-    try {
-      localStorage.setItem(companyKey, JSON.stringify(settings));
-    } catch {
-      companyFeedback.textContent = 'El navegador no pudo guardar la configuración. Libera espacio o permite el almacenamiento local.';
-      return;
-    }
-    company = settings;
-    companyDialog.close();
   });
 
   function updateTotals() {
@@ -237,11 +108,11 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     return { subtotal, discount, percent, total: subtotal - discount, valid };
   }
 
-  function invoiceCompany() {
+  function invoiceCompany(company) {
     const companySummary = get('invoice-company');
     const footer = get('invoice-footer');
     companySummary.hidden = footer.hidden = !company;
-    get('invoice-company-missing').hidden = Boolean(company);
+    get('invoice-company-missing').hidden = Boolean(invoiceCompanies.length);
     if (!company) {
       companySummary.replaceChildren();
       footer.replaceChildren();
@@ -286,6 +157,13 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     saveDraftButton.disabled = value;
     for (const button of closeInvoice) button.disabled = value;
     for (const field of invoiceFields) field.disabled = value;
+    companyPicker.disabled = value || !invoiceCompanies.length;
+    updateDownloadButton();
+  }
+
+  function selectInvoiceCompany() {
+    const company = invoiceCompanies.find(({ id }) => id === companyPicker.value);
+    Object.assign(invoice, invoiceCompany(company), { companyId: company?.id ?? '' });
     updateDownloadButton();
   }
 
@@ -296,10 +174,12 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     invoiceForm.reset();
     let draftId = null;
     let draft;
+    invoiceCompanies = [];
     try {
       const records = loadRecords();
       draftId = records.activeDraftId;
       draft = records.drafts.find(({ id }) => id === draftId);
+      invoiceCompanies = readCompanies(records);
     } catch {
       get('export-feedback').textContent = 'No se pudieron leer los documentos guardados en este navegador.';
     }
@@ -310,7 +190,12 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     invoiceForm.elements.notes.value = draft?.notes ?? '';
     const previousAmount = Number(draft?.discount);
     const legacyDiscount = Number.isSafeInteger(previousAmount) && previousAmount > 0 ? previousAmount : null;
-    invoice = { ...invoiceCompany(), products, draftId, lines, customer: null, legacyDiscount };
+    invoice = { products, draftId, lines, customer: null, legacyDiscount };
+    companyOptions(companyPicker, invoiceCompanies);
+    const companyId = draft ? draft.companyId ?? legacyCompanyId : '';
+    companyPicker.value = invoiceCompanies.some(({ id }) => id === companyId) ? companyId
+      : invoiceCompanies.length === 1 ? invoiceCompanies[0].id : '';
+    selectInvoiceCompany();
     get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
     resetCustomer(draft?.customer);
     setBusy(false);
@@ -319,6 +204,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
   }
 
   get('open-invoice').addEventListener('click', openInvoice);
+  companyPicker.addEventListener('change', selectInvoiceCompany);
   invoiceDialog.addEventListener('cancel', (event) => {
     if (busy) event.preventDefault();
   });
@@ -327,6 +213,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     setBusy(true);
     try {
       const draft = await saveDraft(invoice.products, invoice.draftId, {
+        companyId: invoice.companyId,
         customer: invoice.customer,
         prices: invoice.lines.map(({ code, id, price }) => id ? [code, price.value, id] : [code, price.value]),
         ...(invoice.legacyDiscount === null ? { discountPercent: discountField.value } : { discount: invoice.legacyDiscount }),
@@ -354,6 +241,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     if (!totals.valid) return;
     const current = invoice;
     const documentData = {
+      companyId: current.companyId,
       business: current.business,
       ...current.customer,
       notes: data.get('notes').trim(),
@@ -404,4 +292,5 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       prepareInvoicePdf({ ...document, qr })();
     },
   });
+  setupCompanyAdmin(stopCamera);
 }

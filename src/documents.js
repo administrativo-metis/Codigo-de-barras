@@ -1,5 +1,6 @@
 import { loadRecords } from './records.js';
 import { dateRange, exportReport, filterInvoices, reportDate, reportFile } from './reporting.js';
+import { companyFilePart, companyIdFor, readCompanies } from './companies.js';
 
 export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
   const dialog = document.getElementById('documents-dialog');
@@ -8,6 +9,11 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
   const views = dialog.querySelectorAll('[data-document-view]');
   const controls = document.getElementById('document-report');
   const exportAll = document.getElementById('export-documents');
+  const companyFilter = document.getElementById('document-company-filter');
+  const companySummary = document.getElementById('document-company-summary');
+  const companyOptions = document.getElementById('document-company-options');
+  const selectedCompanies = new Set();
+  let companies = new Map();
   let view = 'invoices';
   let openingDraft = false;
   let visibleInvoices = [];
@@ -20,10 +26,38 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
     });
   }
 
+  function refreshCompanies(records) {
+    try {
+      companies = new Map(readCompanies(records).map(({ id, name }) => [id, name]));
+    } catch {
+      companies = new Map();
+    }
+    for (const invoice of records.invoices) {
+      const id = companyIdFor(invoice);
+      if (!companies.has(id)) companies.set(id, invoice.business?.name ?? 'Empresa original');
+    }
+    for (const id of selectedCompanies) if (!companies.has(id)) selectedCompanies.delete(id);
+    companyFilter.hidden = !companies.size;
+    companyOptions.replaceChildren(...Array.from(companies, ([id, name]) => {
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = selectedCompanies.has(id);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedCompanies.add(id);
+        else selectedCompanies.delete(id);
+        render();
+      });
+      label.append(checkbox, name);
+      return label;
+    }));
+  }
+
   function render(nextView = view) {
     view = nextView;
     list.replaceChildren();
     feedback.textContent = '';
+    companySummary.textContent = selectedCompanies.size ? `Empresas seleccionadas: ${selectedCompanies.size}` : 'Empresas: todas';
     for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.documentView === view));
     const draft = view === 'drafts';
     controls.hidden = draft;
@@ -42,18 +76,23 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
       feedback.textContent = 'No se pudo leer el historial de documentos en este navegador.';
       return;
     }
-    if (!draft) visibleInvoices = filterInvoices(records.invoices, range.from, range.to);
-    const documents = draft ? records.drafts : visibleInvoices;
+    const matchesCompany = (entry) => !selectedCompanies.size || selectedCompanies.has(companyIdFor(entry));
+    if (!draft) visibleInvoices = filterInvoices(records.invoices.filter(matchesCompany), range.from, range.to);
+    const documents = draft ? records.drafts.filter(matchesCompany) : visibleInvoices;
     exportAll.disabled = exporting || !visibleInvoices.length;
     if (!documents.length) {
-      feedback.textContent = draft ? 'Aún no hay borradores guardados.' : range.from || range.to
-        ? 'No hay facturas emitidas en este rango.' : 'Aún no hay facturas generadas.';
+      if (selectedCompanies.size || (!draft && (range.from || range.to))) {
+        feedback.textContent = draft ? 'No hay borradores para las empresas seleccionadas.' : 'No hay facturas que coincidan con los filtros.';
+      } else {
+        feedback.textContent = draft ? 'Aún no hay borradores guardados.' : 'Aún no hay facturas generadas.';
+      }
       return;
     }
 
     for (const entry of documents) {
       const customer = entry.customer?.customerName;
       const title = draft ? customer || 'Borrador sin cliente' : entry.number;
+      const companyName = entry.business?.name ?? companies.get(companyIdFor(entry)) ?? 'Sin empresa';
       const date = reportDate(draft ? entry.updatedAt : entry.issuedAt);
       const row = document.createElement('li');
       const details = document.createElement('div');
@@ -63,10 +102,10 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
       if (draft) {
         const products = entry.products.length === 1 ? '1 producto' : `${entry.products.length} productos`;
         const firstProduct = entry.products[0];
-        meta.textContent = [products, firstProduct?.name || firstProduct?.code, date,
+        meta.textContent = [companyName, products, firstProduct?.name || firstProduct?.code, date,
           entry.id === records.activeDraftId ? 'En edición' : ''].filter(Boolean).join(' · ');
       } else {
-        meta.textContent = `${entry.customerName} · ${entry.total} · ${date}`;
+        meta.textContent = `${companyName} · ${entry.customerName} · ${entry.total} · ${date}`;
       }
       details.append(heading, meta);
 
@@ -75,7 +114,7 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
       action.className = 'button button-outline';
       action.textContent = draft ? 'Abrir' : 'Descargar PDF';
       action.setAttribute('aria-label', draft ? customer ? `Abrir borrador de ${customer}` : 'Abrir borrador sin cliente'
-        : `Descargar PDF de ${title}`);
+        : `Descargar PDF de ${title}, ${companyName}`);
       action.addEventListener('click', async () => {
         if (draft && openingDraft) return;
         action.disabled = true;
@@ -105,8 +144,8 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
         excel.type = 'button';
         excel.className = 'button button-outline';
         excel.textContent = 'Excel';
-        excel.setAttribute('aria-label', `Descargar Excel de ${title}`);
-        excel.addEventListener('click', () => void exportInvoices(excel, [entry], `factura-${title}.xlsx`));
+        excel.setAttribute('aria-label', `Descargar Excel de ${title}, ${companyName}`);
+        excel.addEventListener('click', () => void exportInvoices(excel, [entry], `factura-${title}-${companyFilePart(companyName)}.xlsx`));
         actions.append(excel);
       }
       row.append(details, actions);
@@ -126,6 +165,11 @@ export function setupDocuments({ stopCamera, openDraft, downloadInvoice }) {
   });
   document.getElementById('open-documents').addEventListener('click', () => {
     stopCamera();
+    try {
+      refreshCompanies(loadRecords());
+    } catch {
+      companyFilter.hidden = true;
+    }
     render();
     dialog.showModal();
   });

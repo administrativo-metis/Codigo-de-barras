@@ -50,3 +50,10 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 
 1. Mostrar el botón **Facturar** al final del formulario. Al pulsarlo, emitir y guardar la factura, descargar el PDF y dejar el listado listo para el siguiente pedido.
 2. Permitir **Agregar manualmente** productos con o sin código de barras. Si el producto no tiene código o la cámara no puede leerlo, guardar el nombre y la cantidad dejando el código en blanco. Mantener separados los productos sin código, incluidos sus precios en los borradores.
+
+### Varias razones sociales
+
+1. Permitir crear y editar varias empresas desde **Menú → Empresas**. Cada una tiene su propia configuración y su propio consecutivo. Mantener la numeración y el historial de la empresa original.
+2. Seleccionar la empresa al generar la factura y conservar esa selección al guardar y retomar un borrador.
+3. Filtrar **Documentos** por una o varias empresas en simultáneo. Aplicar el filtro al listado de facturas, al de borradores y al Excel consolidado.
+4. Identificar la razón social de cada compra en el historial de clientes y en las hojas de facturas y productos de sus Excel individuales y consolidados.
