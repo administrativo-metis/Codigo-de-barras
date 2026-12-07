@@ -54,3 +54,9 @@ Las empresas, sus consecutivos y el directorio de clientes se guardan en el mism
 En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo facturado, lo cobrado y el saldo pendiente. Usa **Registrar pago** para anotar un abono o **Usar saldo completo** para llenar el valor restante. Selecciona en el desplegable el medio por el que recibiste el dinero. El historial conserva el importe, la fecha, el medio de pago y la referencia de cada movimiento.
 
 **Descargar estado de cuenta** exporta la selección actual, con hojas de resumen, facturas y pagos. Las facturas previas con saldo aparecen pendientes hasta que registres el pago correspondiente. Los movimientos se guardan en el mismo navegador.
+
+## Inventario y ventas
+
+En **Menú → Inventario**, selecciona la empresa y descarga la plantilla o carga un `.xlsx` con **Producto**, **Stock** y, si lo tienes, **Código de barras**. La aplicación usa la primera hoja que tenga los encabezados de producto y stock. Registra las existencias como números enteros y conserva los códigos con ceros iniciales como texto en Excel.
+
+Confirma la carga para usarla como base. Las facturas emitidas después de guardarla descuentan las unidades coincidentes. El código tiene prioridad y los nombres únicos ayudan a identificar productos cuando falta un código. Las ventas sin coincidencia aparecen aparte. Al cargar existencias actuales de nuevo, puedes confirmar el reemplazo para empezar la comparación desde esa carga. Los datos quedan guardados en el mismo navegador.

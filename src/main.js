@@ -1,5 +1,5 @@
 import {
-  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
+  ArrowUpRight, Barcode, Boxes, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
   Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users,
   Wallet, X, createIcons,
 } from 'lucide';
@@ -7,11 +7,12 @@ import { exportProducts, findProduct, maxQuantity, sameCode } from './products.j
 import { setupInvoice } from './invoice.js';
 import { setupCustomerDirectory } from './customer-directory.js';
 import { setupAccounts } from './accounts.js';
+import { setupInventory } from './inventory.js';
 import { loadRecords, recordsKey, saveProducts } from './records.js';
 import './style.css';
 
 const icons = {
-  ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
+  ArrowUpRight, Barcode, Boxes, Camera, CircleAlert, ClipboardList, Database, Download, FolderOpen, HardDrive,
   Layers, Menu, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, Users, Wallet, X,
 };
 const get = (id) => document.getElementById(id);
@@ -464,6 +465,7 @@ window.addEventListener('storage', (event) => {
 setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
 setupCustomerDirectory();
 setupAccounts();
+setupInventory();
 
 const menu = get('main-menu');
 const menuButton = get('open-menu');

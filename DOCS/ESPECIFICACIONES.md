@@ -72,3 +72,9 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 3. Exportar en Excel el estado de cuenta de la selección, con resumen por cliente y empresa, detalle de facturas y movimientos de pago. Los pagos se guardan en el navegador junto con las facturas.
 4. Ordenar las opciones del menú lateral como **Empresas**, **Clientes**, **Documentos** y **Cuentas por cobrar**.
 5. Mostrar en **Clientes → Ver historial** las tarjetas de **Facturado**, **Cobrado** y **Saldo pendiente**, calculadas para las facturas incluidas en el periodo seleccionado.
+
+### Inventario y ventas por empresa
+
+1. Permitir cargar un archivo Excel `.xlsx` de existencias por empresa desde **Menú → Inventario**. Usar la primera hoja que contenga las columnas **Producto** y **Stock**. **Código de barras** es opcional. Ofrecer una plantilla y validar los datos antes de guardar la carga.
+2. Mostrar por producto el stock cargado, las unidades vendidas desde la carga y el stock disponible. Descontar ventas a partir de las facturas emitidas para esa empresa. Hacer coincidir primero por código. Si falta el código de una de las partes, usar un nombre coincidente y único en el inventario.
+3. Informar aparte las ventas sin una coincidencia en inventario. Permitir reemplazar la base con existencias actuales mediante confirmación, conservando las facturas previas. Mantener el stock por empresa en el navegador.

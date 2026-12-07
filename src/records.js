@@ -81,6 +81,10 @@ export function resumeDraft(id) {
   });
 }
 
+export function invoiceSequence(invoice) {
+  return Number(/^FAC-(\d+)$/.exec(invoice.number)?.[1] ?? 0);
+}
+
 function nextInvoiceNumber(records, companyId) {
   const saved = records.nextNumbers?.[companyId];
   if (saved) return saved;
@@ -88,8 +92,7 @@ function nextInvoiceNumber(records, companyId) {
   let last = companyId === legacyCompanyId ? (records.nextNumber ?? 1) - 1 : 0;
   for (const invoice of records.invoices) {
     if (companyIdFor(invoice) !== companyId) continue;
-    const visibleNumber = /^FAC-(\d+)$/.exec(invoice.number);
-    if (visibleNumber) last = Math.max(last, Number(visibleNumber[1]));
+    last = Math.max(last, invoiceSequence(invoice));
   }
   return last + 1;
 }
@@ -105,6 +108,7 @@ export function issueInvoice(products, draftId, data, preparePdf) {
     const logos = records.logos ?? [];
     if (logo && !logos.includes(logo)) logos.push(logo);
     store({
+      ...records,
       products: [],
       activeDraftId: null,
       drafts: records.drafts.filter(({ id }) => id !== draftId),
@@ -114,6 +118,19 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       nextNumbers: { ...records.nextNumbers, [data.companyId]: nextNumber + 1 },
     });
     return { number, download };
+  });
+}
+
+export function saveInventory(companyId, products, previousId) {
+  return changeRecords((records) => {
+    if ((records.inventories?.[companyId]?.id ?? null) !== previousId) {
+      const error = new Error('El inventario cambió en otra pestaña. Revisa el stock y carga el archivo de nuevo.');
+      error.name = 'InventoryChanged';
+      throw error;
+    }
+    const inventory = { id: crypto.randomUUID(), products, uploadedAt: new Date().toISOString(),
+      fromNumber: nextInvoiceNumber(records, companyId) };
+    store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
   });
 }
 

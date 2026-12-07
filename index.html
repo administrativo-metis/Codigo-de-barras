@@ -100,6 +100,7 @@
         <button type="button" id="open-customers"><i data-lucide="users"></i> Clientes</button>
         <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
         <button type="button" id="open-accounts"><i data-lucide="wallet"></i> Cuentas por cobrar</button>
+        <button type="button" id="open-inventory"><i data-lucide="boxes"></i> Inventario</button>
       </nav>
     </dialog>
 
@@ -359,6 +360,56 @@
         </div>
       </form>
       <p id="payment-feedback" class="dialog-feedback" role="status"></p>
+    </dialog>
+
+    <dialog id="inventory-dialog" class="dialog invoice-dialog" aria-labelledby="inventory-title">
+      <div class="dialog-heading">
+        <h2 id="inventory-title">Inventario y ventas</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar inventario"><i data-lucide="x"></i></button>
+      </div>
+      <div class="company-selector">
+        <label>Empresa<select id="inventory-company"></select></label>
+        <button class="button button-outline" id="inventory-template" type="button">Descargar plantilla</button>
+      </div>
+      <fieldset class="invoice-section" id="inventory-import" hidden>
+        <legend>Cargar stock desde Excel</legend>
+        <div class="invoice-fields">
+          <label class="wide-field">Archivo de inventario <span class="field-detail">.xlsx con Producto, Stock y Código de barras opcional</span>
+            <input type="file" id="inventory-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+          </label>
+        </div>
+        <p id="inventory-preview" class="dialog-feedback" hidden></p>
+        <div class="dialog-footer" id="inventory-import-actions" hidden>
+          <button type="button" class="button button-outline" id="inventory-cancel-import">Cancelar carga</button>
+          <button type="button" class="button button-primary" id="inventory-save">Guardar stock</button>
+        </div>
+      </fieldset>
+      <p id="inventory-feedback" class="dialog-feedback" role="status"></p>
+
+      <section id="inventory-report" hidden aria-labelledby="inventory-report-title">
+        <h3 id="inventory-report-title">Stock y ventas desde la carga</h3>
+        <p id="inventory-date" class="dialog-feedback"></p>
+        <dl class="account-totals" aria-label="Totales de inventario en unidades">
+          <div><dt>Stock cargado</dt><dd id="inventory-loaded">0</dd></div>
+          <div><dt>Vendidas de stock</dt><dd id="inventory-sold">0</dd></div>
+          <div><dt>Stock disponible</dt><dd id="inventory-available">0</dd></div>
+        </dl>
+        <label class="inventory-search">Buscar producto o código<input type="search" id="inventory-search" autocomplete="off"></label>
+        <div class="inventory-table-wrap">
+          <table class="invoice-table" aria-label="Productos del inventario">
+            <thead><tr><th scope="col">Producto</th><th scope="col">Cargado</th><th scope="col">Vendido</th><th scope="col">Disponible</th></tr></thead>
+            <tbody id="inventory-products"></tbody>
+          </table>
+        </div>
+        <h3>Ventas fuera del inventario</h3>
+        <p id="inventory-outside-status" class="dialog-feedback"></p>
+        <div class="inventory-table-wrap" id="inventory-outside-table" hidden>
+          <table class="invoice-table" aria-label="Productos vendidos fuera del inventario">
+            <thead><tr><th scope="col">Producto</th><th scope="col">Vendido</th></tr></thead>
+            <tbody id="inventory-outside"></tbody>
+          </table>
+        </div>
+      </section>
     </dialog>
 
     <script type="module" src="/src/main.js"></script>

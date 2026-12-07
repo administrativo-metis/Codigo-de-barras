@@ -108,6 +108,14 @@
 .document-list .payment-status[data-status="Pago parcial"] { color: #515412; background: #f1f1d9; }
 .document-list .payment-status[data-status="Pagada"] { color: #305322; background: #e8f2da; }
 #account-invoice-list .button { min-height: 36px; padding-inline: 8px; }
+#inventory-import .invoice-fields { margin: 0; }
+#inventory-import input[type=file] { font-size: 13px; }
+#inventory-report h3 { margin: 16px 0 4px; font-size: 15px; }
+.inventory-search { display: grid; gap: 5px; margin-top: 12px; font-size: 13px; font-weight: 700; }
+.inventory-table-wrap { overflow-x: auto; margin-top: 8px; }
+.inventory-table-wrap th:not(:first-child), .inventory-table-wrap td { text-align: right; }
+.inventory-table-wrap small { display: block; color: var(--muted); font-weight: 400; }
+.inventory-deficit { color: #a32e24; font-weight: 750; }
 @media (max-width: 490px) {
   .report-controls { grid-template-columns: 1fr; }
   .report-controls > .button { justify-self: start; }
