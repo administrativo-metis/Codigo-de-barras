@@ -4,6 +4,7 @@ import { setupDocuments } from './documents.js';
 import { issueInvoice, loadRecords, resumeDraft, saveDraft } from './records.js';
 import { companyOptions, httpsLink, legacyCompanyId, readCompanies } from './companies.js';
 import { setupCompanyAdmin } from './company-admin.js';
+import { socialLogo } from './social-logos.js';
 
 const money = new Intl.NumberFormat('es-CO', {
   style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0,
@@ -133,7 +134,19 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     message.append(node('strong', business.slogan));
     const links = node('div');
     links.className = 'invoice-socials';
-    for (const { label, url } of socials) links.append(externalLink(label, url));
+    for (const { label, url } of socials) {
+      const link = externalLink(label, url);
+      link.className = 'invoice-social-link';
+      link.title = label;
+      const logo = socialLogo(label);
+      if (logo) {
+        const image = node('img');
+        image.src = logo;
+        image.alt = label;
+        link.replaceChildren(image);
+      }
+      links.append(link);
+    }
     if (socials.length) message.append(links);
     const survey = externalLink('Califica nuestro servicio', business.survey);
     survey.className = 'invoice-survey';

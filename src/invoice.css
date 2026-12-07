@@ -41,6 +41,8 @@
 .invoice-grand-total { border-top: 1px solid var(--line); padding-top: 8px; font-size: 16px; font-weight: 750; }
 .invoice-footer { align-items: center; justify-content: space-between; }
 .invoice-socials { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; }
+.invoice-social-link { display: inline-grid; place-items: center; min-width: 35px; min-height: 35px; }
+.invoice-social-link img { width: 21px; height: 21px; }
 .invoice-survey { flex: 0 0 107px; display: grid; justify-items: center; gap: 4px; text-align: center; font-size: 12px; font-weight: 700; }
 .invoice-survey img { width: 74px; height: 74px; background: white; border-radius: 5px; }
 .document-views { display: flex; gap: 8px; margin-top: 12px; }

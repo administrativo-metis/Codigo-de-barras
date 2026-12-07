@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { companyFilePart } from './companies.js';
+import { socialLogo } from './social-logos.js';
 
 const margin = 17;
 const dark = [34, 41, 29];
@@ -103,10 +104,21 @@ export function prepareInvoicePdf(invoice) {
   rule();
 
   text(business.slogan, { size: 12, bold: true });
-  for (const { label, url } of business.socials) {
-    const address = url.replace(/^https:\/\//, '');
-    text(`${label}: ${address}`, { url, color: [54, 85, 37] });
+  let socialX = margin;
+  for (const { label, url } of business.socials ?? []) {
+    const logo = socialLogo(label);
+    if (!logo) {
+      if (socialX !== margin) y += 12;
+      text(label, { url, color: [54, 85, 37] });
+      socialX = margin;
+      continue;
+    }
+    ensureSpace(55);
+    pdf.addImage(logo, 'PNG', socialX + 1, y + 4, 8, 8);
+    pdf.link(socialX, y + 3, 10, 10, { url });
+    socialX += 14;
   }
+  if (socialX !== margin) y += 13;
   ensureSpace(41);
   y += 3;
   pdf.addImage(invoice.qr, 'PNG', margin, y, 31, 31);
