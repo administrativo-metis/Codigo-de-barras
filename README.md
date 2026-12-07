@@ -30,3 +30,11 @@ Abre la dirección local que muestra Vite en el mismo equipo. Para probar la cá
 4. Cuando termine, abre la URL que muestra **Settings → Pages** y comprueba el permiso de la cámara desde tu celular. Si se usa un dominio personalizado, habilita **Enforce HTTPS**.
 
 El flujo instala con `npm ci`, compila con `npm run build` y publica el directorio `dist`.
+
+## Generar facturas
+
+1. Abre **Empresa** para guardar el nombre, teléfono, medio de pago, logo y mensaje comercial. Añade las redes que quieras mostrar y el enlace HTTPS de la encuesta o página de calificación.
+2. Registra los productos del pedido y pulsa **Generar factura**. Completa los datos del cliente, los precios unitarios en COP y, si aplica, el descuento en COP. Puedes añadir observaciones o recomendaciones del pedido.
+3. Pulsa **Descargar PDF**. El código QR y los enlaces de redes se pueden tocar en un lector de PDF compatible. El QR también se puede escanear desde una copia impresa.
+
+La configuración de empresa se reutiliza en el mismo navegador. Los datos del cliente y los precios se rellenan para cada factura.

@@ -1,0 +1,308 @@
+import './invoice.css';
+
+const companyKey = 'codigo-de-barras.empresa.v1';
+const money = new Intl.NumberFormat('es-CO', {
+  style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0,
+});
+const companyFields = ['name', 'phone', 'payment', 'instagram', 'facebook', 'whatsapp', 'survey', 'slogan'];
+const socialFields = { instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp' };
+const maximumUnitPrice = 999999999;
+
+function httpsLink(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+function companyFromStorage() {
+  try {
+    const company = JSON.parse(localStorage.getItem(companyKey));
+    if (!company?.name || !company.phone || !company.payment || !company.slogan || !httpsLink(company.survey)) return null;
+    return company;
+  } catch {
+    return null;
+  }
+}
+
+function node(tag, text) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function externalLink(label, url) {
+  const link = node('a', label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+async function readLogo(file) {
+  const mimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!mimeTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
+    throw new Error('Usa una imagen PNG, JPG o WebP de hasta 8 MB.');
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 720 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function logoImage(logo) {
+  const image = node('img');
+  image.alt = 'Logo de la empresa';
+  image.className = 'invoice-logo';
+  if (logo) image.src = logo;
+  return image;
+}
+
+function priceRow(product) {
+  const name = product.name || product.code;
+  const row = node('tr');
+  const price = node('input');
+  price.type = 'number';
+  price.min = '0';
+  price.max = String(maximumUnitPrice);
+  price.step = '1';
+  price.inputMode = 'numeric';
+  price.required = true;
+  price.setAttribute('aria-label', `Precio unitario de ${name}`);
+  const productCell = node('th', name);
+  productCell.scope = 'row';
+  const priceCell = node('td');
+  priceCell.append(price);
+  const totalCell = node('td', '—');
+  row.append(productCell, node('td', String(product.quantity)), priceCell, totalCell);
+  return { name, quantity: product.quantity, row, price, totalCell };
+}
+
+export function setupInvoice(getProducts, stopCamera) {
+  const get = (id) => document.getElementById(id);
+  const companyDialog = get('company-dialog');
+  const companyForm = get('company-form');
+  const companyFeedback = get('company-feedback');
+  const fileInput = companyForm.elements.logo;
+  const logoPreview = get('company-logo-preview');
+  const removeLogo = get('remove-company-logo');
+  const saveCompany = get('save-company');
+  const invoiceDialog = get('invoice-dialog');
+  const invoiceForm = get('invoice-form');
+  const invoiceFeedback = get('invoice-feedback');
+  const discountField = invoiceForm.elements.discount;
+  const download = get('download-invoice');
+
+  let company = companyFromStorage();
+  let companyDraft;
+  let invoice;
+  let exporting = false;
+
+  function showLogo(logo) {
+    if (logo) {
+      logoPreview.src = logo;
+    } else {
+      logoPreview.removeAttribute('src');
+    }
+    logoPreview.hidden = removeLogo.hidden = !logo;
+  }
+
+  function openCompany(continueToInvoice = false) {
+    stopCamera();
+    companyDraft = { logo: company?.logo ?? '', continueToInvoice };
+    companyForm.reset();
+    companyFeedback.textContent = '';
+    for (const field of companyFields) {
+      companyForm.elements[field].value = company?.[field] ?? '';
+    }
+    fileInput.disabled = removeLogo.disabled = false;
+    saveCompany.disabled = false;
+    get('company-required').hidden = !continueToInvoice;
+    showLogo(companyDraft.logo);
+    companyDialog.showModal();
+  }
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const draft = companyDraft;
+    fileInput.disabled = removeLogo.disabled = true;
+    saveCompany.disabled = true;
+    companyFeedback.textContent = '';
+    try {
+      const logo = await readLogo(file);
+      if (companyDraft !== draft) return;
+      draft.logo = logo;
+      showLogo(logo);
+    } catch {
+      if (companyDraft !== draft) return;
+      companyFeedback.textContent = 'No se pudo cargar el logo. Usa una imagen PNG, JPG o WebP de hasta 8 MB.';
+    } finally {
+      if (companyDraft === draft) {
+        fileInput.value = '';
+        fileInput.disabled = removeLogo.disabled = false;
+        saveCompany.disabled = false;
+      }
+    }
+  });
+
+  removeLogo.addEventListener('click', () => {
+    companyDraft.logo = '';
+    showLogo('');
+  });
+  get('open-company').addEventListener('click', () => openCompany());
+
+  companyForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (saveCompany.disabled) return;
+    const values = Object.fromEntries(companyFields.map((field) => [field, companyForm.elements[field].value.trim()]));
+    if (!values.name || !values.phone || !values.payment || !values.slogan) {
+      companyFeedback.textContent = 'Completa el nombre, el teléfono, el medio de pago y el eslogan.';
+      return;
+    }
+    for (const field of [...Object.keys(socialFields), 'survey']) {
+      if (values[field] && !httpsLink(values[field])) {
+        companyFeedback.textContent = 'Usa enlaces seguros que comiencen por https://.';
+        companyForm.elements[field].focus();
+        return;
+      }
+    }
+    const settings = { ...values, logo: companyDraft.logo };
+    try {
+      localStorage.setItem(companyKey, JSON.stringify(settings));
+    } catch {
+      companyFeedback.textContent = 'El navegador no pudo guardar la configuración. Libera espacio o permite el almacenamiento local.';
+      return;
+    }
+    company = settings;
+    companyDialog.close();
+    if (companyDraft.continueToInvoice) openInvoice();
+  });
+
+  function updateTotals() {
+    let subtotal = 0;
+    for (const { price, quantity, totalCell } of invoice.lines) {
+      const valid = price.validity.valid;
+      const amount = valid ? price.valueAsNumber * quantity : 0;
+      subtotal += amount;
+      totalCell.textContent = valid ? money.format(amount) : '—';
+    }
+    const discount = discountField.valueAsNumber || 0;
+    const inRange = Number.isSafeInteger(subtotal);
+    discountField.max = String(inRange ? subtotal : 0);
+    const valid = inRange && discountField.validity.valid;
+    get('invoice-subtotal').textContent = inRange ? money.format(subtotal) : '—';
+    get('invoice-total').textContent = valid ? money.format(subtotal - discount) : '—';
+    invoiceFeedback.textContent = !inRange ? 'El subtotal supera el importe máximo.'
+      : discountField.validity.rangeOverflow ? 'El descuento no puede superar el subtotal.' : '';
+    return { subtotal, discount, total: subtotal - discount, valid };
+  }
+
+  function openInvoice() {
+    const products = getProducts();
+    if (!products.length) return;
+    if (!company) {
+      openCompany(true);
+      return;
+    }
+
+    stopCamera();
+    invoiceForm.reset();
+    const lines = products.map(priceRow);
+    const socials = Object.entries(socialFields).flatMap(([key, label]) => {
+      const url = httpsLink(company[key]);
+      return url ? [{ label, url }] : [];
+    });
+    const business = { ...company, socials, survey: httpsLink(company.survey) };
+    const headline = node('div');
+    headline.append(node('strong', business.name), node('p', `Tel. ${business.phone}`), node('p', `Medio de pago: ${business.payment}`));
+    const companySummary = get('invoice-company');
+    companySummary.replaceChildren(headline);
+    if (business.logo) companySummary.prepend(logoImage(business.logo));
+
+    const message = node('div');
+    message.append(node('strong', business.slogan));
+    const links = node('div');
+    links.className = 'invoice-socials';
+    for (const { label, url } of socials) links.append(externalLink(label, url));
+    if (socials.length) message.append(links);
+    const survey = externalLink('Califica nuestro servicio', business.survey);
+    survey.className = 'invoice-survey';
+    get('invoice-footer').replaceChildren(message, survey);
+    const qr = import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(business.survey, {
+      width: 360, margin: 4, errorCorrectionLevel: 'M',
+    })).then((imageData) => {
+      const image = node('img');
+      image.src = imageData;
+      image.alt = '';
+      survey.prepend(image);
+      return imageData;
+    }).catch(() => null);
+    invoice = { business, lines, qr };
+    get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
+    download.disabled = exporting;
+    updateTotals();
+    invoiceDialog.showModal();
+  }
+
+  get('open-invoice').addEventListener('click', openInvoice);
+  invoiceForm.addEventListener('input', (event) => {
+    if (event.target === discountField || event.target.closest('#invoice-lines')) updateTotals();
+  });
+
+  invoiceForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (exporting) return;
+    const totals = updateTotals();
+    const data = new FormData(invoiceForm);
+    const customerName = data.get('customerName').trim();
+    if (!totals.valid || !customerName) {
+      if (!customerName) invoiceFeedback.textContent = 'Escribe el nombre del cliente.';
+      return;
+    }
+    const current = invoice;
+    const documentData = {
+      business: current.business,
+      customerName,
+      customerPhone: data.get('customerPhone').trim(),
+      customerAddress: data.get('customerAddress').trim(),
+      customerNotes: data.get('customerNotes').trim(),
+      notes: data.get('notes').trim(),
+      lines: current.lines.map(({ name, quantity, price }) => ({
+        name, quantity, total: money.format(quantity * price.valueAsNumber),
+      })),
+      subtotal: money.format(totals.subtotal),
+      discount: totals.discount ? money.format(totals.discount) : '',
+      total: money.format(totals.total),
+    };
+    exporting = true;
+    download.disabled = true;
+    invoiceFeedback.textContent = 'Preparando la factura…';
+    try {
+      const [{ downloadInvoice }, qr] = await Promise.all([import('./invoice-pdf.js'), current.qr]);
+      if (!qr) throw new Error('QR unavailable');
+      downloadInvoice({ ...documentData, qr });
+      if (invoice === current) invoiceFeedback.textContent = 'Factura generada.';
+    } catch {
+      if (invoice === current) invoiceFeedback.textContent = 'No se pudo generar el PDF. Inténtalo de nuevo.';
+    } finally {
+      exporting = false;
+      download.disabled = false;
+    }
+  });
+}

@@ -11,7 +11,10 @@
   "dependencies": {
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.9",
     "lucide": "1.88.0",
+    "qrcode": "1.5.4",
     "write-excel-file": "4.1.8"
   },
   "devDependencies": {

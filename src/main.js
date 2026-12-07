@@ -1,14 +1,15 @@
 import {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
-  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ScanBarcode, ScanLine, Search, Trash2,
+  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2,
   X, createIcons,
 } from 'lucide';
 import { exportProducts, findProduct, loadProducts, maxQuantity, sameCode, saveProducts } from './products.js';
+import { setupInvoice } from './invoice.js';
 import './style.css';
 
 const icons = {
   ArrowUpRight, Barcode, Camera, CircleAlert, ClipboardList, Database, Download, HardDrive,
-  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ScanBarcode, ScanLine, Search, Trash2, X,
+  Layers, ListChecks, Package, PackageOpen, Pencil, Plus, ReceiptText, ScanBarcode, ScanLine, Search, Settings, Trash2, X,
 };
 const get = (id) => document.getElementById(id);
 const preview = get('preview-dialog');
@@ -122,6 +123,7 @@ function render() {
   get('unit-count').textContent = formatNumber.format(products.reduce((total, item) => total + item.quantity, 0));
   get('pending-count').textContent = formatNumber.format(products.filter((item) => !item.name).length);
   exportButton.disabled = exporting || !products.length;
+  get('open-invoice').disabled = !products.length;
   fillProductList(get('session-content'), false);
   fillProductList(get('preview-content'), true);
   createIcons({ icons });
@@ -177,7 +179,7 @@ async function reviewCode(code) {
   try {
     const result = await findProduct(code);
     lookupFeedback.textContent = '';
-    if (editor.open || preview.open) return;
+    if (document.querySelector('dialog[open]')) return;
     reviewScan(registeredProduct(code) ?? { code, name: '', brand: '', size: '', notes: '', ...result });
   } finally {
     lookupBusy = false;
@@ -375,5 +377,6 @@ exportButton.addEventListener('click', async () => {
   }
 });
 
+setupInvoice(() => products, stopCamera);
 render();
 renderCamera();

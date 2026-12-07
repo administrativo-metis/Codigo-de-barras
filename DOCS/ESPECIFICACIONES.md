@@ -23,3 +23,11 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 1. Después de leer el código, pausar el escaneo y mostrar una ventana con la información del producto antes de incorporarlo a la lista.
 2. En esta ventana solo se puede editar la cantidad a agregar. **Agregar** registra el producto con esa cantidad. Si el código ya existe, se suma la cantidad confirmada al registro existente.
 3. **Escanear otro producto** cierra la ventana, descarta la lectura pendiente y vuelve a activar la cámara.
+
+### Facturas y configuración de empresa
+
+1. Generar una factura PDF con los productos registrados. Mostrar el nombre, la cantidad y el precio total de cada producto en una tabla. Permitir ingresar el precio unitario y un descuento opcional en pesos colombianos. Mostrar el subtotal y el total final.
+2. Incluir el logo, nombre, teléfono y medio de pago de la empresa, además del nombre, teléfono, dirección y observaciones del cliente.
+3. Incluir un campo separado de observaciones y recomendaciones para el pedido.
+4. Mostrar al final las redes sociales configuradas y el mensaje comercial o eslogan de la empresa. Incluir un código QR que se pueda tocar o escanear para abrir la encuesta de satisfacción o calificación del servicio.
+5. Ofrecer una configuración de empresa para cargar el logo y editar los datos, redes, eslogan y enlace de la encuesta. En GitHub Pages la configuración se guarda en el navegador del dispositivo que la administra.

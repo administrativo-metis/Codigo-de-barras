@@ -12,7 +12,10 @@
     <header class="topbar">
       <div class="shell topbar-inner">
         <div class="brand"><span class="brand-mark"><i data-lucide="scan-barcode"></i></span><span>Código de barras</span></div>
-        <span class="storage" id="storage-status"><i data-lucide="hard-drive"></i> Guardado en este dispositivo</span>
+        <div class="topbar-actions">
+          <span class="storage" id="storage-status"><i data-lucide="hard-drive"></i> Guardado en este dispositivo</span>
+          <button class="button button-outline company-button" id="open-company"><i data-lucide="settings"></i> Empresa</button>
+        </div>
       </div>
     </header>
 
@@ -22,7 +25,10 @@
           <h1>Registro de productos</h1>
           <p>Escanea códigos de barras, revisa tu lista y expórtala a Excel.</p>
         </div>
-        <button class="button button-primary" id="open-preview"><i data-lucide="list-checks"></i> Vista previa <span class="button-count" id="preview-count">0</span></button>
+        <div class="intro-actions">
+          <button class="button button-outline" id="open-preview"><i data-lucide="list-checks"></i> Vista previa <span class="button-count" id="preview-count">0</span></button>
+          <button class="button button-primary" id="open-invoice" disabled><i data-lucide="receipt-text"></i> Generar factura</button>
+        </div>
       </div>
 
       <div class="layout">
@@ -134,6 +140,76 @@
         <button class="button button-outline" type="button" data-close autofocus>Cancelar</button>
         <button class="button button-danger" id="confirm-delete" type="button">Eliminar</button>
       </div>
+    </dialog>
+
+    <dialog id="company-dialog" class="dialog company-dialog" aria-labelledby="company-title">
+      <form id="company-form">
+        <div class="dialog-heading">
+          <div><h2 id="company-title">Configuración de empresa</h2><p>Estos datos se guardan en este navegador.</p></div>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar configuración"><i data-lucide="x"></i></button>
+        </div>
+        <p id="company-required" class="dialog-feedback" hidden>Configura la empresa para generar la factura.</p>
+        <div class="invoice-fields">
+          <label class="wide-field">Nombre de la empresa<input name="name" maxlength="100" required></label>
+          <label>Teléfono<input name="phone" type="tel" maxlength="35" required></label>
+          <label>Medio de pago<input name="payment" maxlength="140" placeholder="Ej. Transferencia o efectivo" required></label>
+          <div class="logo-field wide-field">
+            <label>Logo <span class="field-detail">PNG, JPG o WebP</span><input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <img id="company-logo-preview" class="invoice-logo" alt="Logo de la empresa" hidden>
+            <button class="button button-outline" id="remove-company-logo" type="button" hidden>Quitar logo</button>
+          </div>
+          <label>Instagram<input name="instagram" type="url" maxlength="300" placeholder="https://instagram.com/…"></label>
+          <label>Facebook<input name="facebook" type="url" maxlength="300" placeholder="https://facebook.com/…"></label>
+          <label>WhatsApp<input name="whatsapp" type="url" maxlength="300" placeholder="https://wa.me/…"></label>
+          <label>Encuesta o calificación <span class="field-detail">Destino del código QR</span><input name="survey" type="url" maxlength="500" placeholder="https://…" required></label>
+          <label class="wide-field">Mensaje comercial o eslogan<input name="slogan" maxlength="220" required></label>
+        </div>
+        <p class="dialog-feedback" id="company-feedback" role="status"></p>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cancelar</button>
+          <button class="button button-primary" id="save-company" type="submit">Guardar empresa</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="invoice-dialog" class="dialog invoice-dialog" aria-labelledby="invoice-title">
+      <form id="invoice-form">
+        <div class="dialog-heading">
+          <h2 id="invoice-title">Generar factura</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar factura"><i data-lucide="x"></i></button>
+        </div>
+        <div id="invoice-company" class="invoice-company"></div>
+        <fieldset class="invoice-section">
+          <legend>Información del cliente</legend>
+          <div class="invoice-fields">
+            <label>Nombre del cliente<input name="customerName" maxlength="120" required autocomplete="name"></label>
+            <label>Teléfono de contacto<input name="customerPhone" maxlength="35" type="tel" autocomplete="tel"></label>
+            <label class="wide-field">Dirección<input name="customerAddress" maxlength="200" autocomplete="street-address"></label>
+            <label class="wide-field">Observaciones del cliente<textarea name="customerNotes" rows="2" maxlength="500"></textarea></label>
+          </div>
+        </fieldset>
+        <fieldset class="invoice-section">
+          <legend>Pedido</legend>
+          <div class="invoice-table-wrap">
+            <table class="invoice-table" aria-label="Productos del pedido">
+              <thead><tr><th scope="col">Producto</th><th scope="col">Cant.</th><th scope="col">Precio unitario (COP)</th><th scope="col">Precio total</th></tr></thead>
+              <tbody id="invoice-lines"></tbody>
+            </table>
+          </div>
+          <div class="invoice-totals">
+            <div><span>Subtotal</span><output id="invoice-subtotal">$ 0</output></div>
+            <label>Descuento (COP)<input name="discount" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <div class="invoice-grand-total"><span>Total final</span><output id="invoice-total">$ 0</output></div>
+          </div>
+        </fieldset>
+        <label class="invoice-notes">Observaciones o recomendaciones<textarea name="notes" rows="3" maxlength="900"></textarea></label>
+        <div id="invoice-footer" class="invoice-company invoice-footer"></div>
+        <p class="dialog-feedback" id="invoice-feedback" role="status"></p>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cerrar</button>
+          <button class="button button-primary" id="download-invoice" type="submit"><i data-lucide="download"></i> Descargar PDF</button>
+        </div>
+      </form>
     </dialog>
 
     <script type="module" src="/src/main.js"></script>
