@@ -65,5 +65,6 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 ### Cuentas por cobrar
 
 1. En **Menú → Cuentas por cobrar**, mostrar el estado de las facturas emitidas con filtros de cliente y empresa. Mostrar cuánto se facturó, cuánto se cobró y el saldo pendiente de la selección.
-2. Permitir registrar abonos o el pago total de cada factura, con fecha y referencia opcional. Actualizar el estado a **Pendiente**, **Pago parcial** o **Pagada** según el saldo. Las facturas anteriores empiezan sin pagos registrados.
+2. Permitir registrar abonos o el pago total de cada factura, con fecha, medio de pago seleccionado en una lista desplegable y referencia opcional. Actualizar el estado a **Pendiente**, **Pago parcial** o **Pagada** según el saldo. Mostrar el medio de pago en el historial y en el Excel. Para los pagos guardados antes de este cambio, mostrar **Sin registrar** como medio de pago.
 3. Exportar en Excel el estado de cuenta de la selección, con resumen por cliente y empresa, detalle de facturas y movimientos de pago. Los pagos se guardan en el navegador junto con las facturas.
+4. Ordenar las opciones del menú lateral como **Empresas**, **Clientes**, **Documentos** y **Cuentas por cobrar**.

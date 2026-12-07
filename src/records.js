@@ -1,5 +1,5 @@
 import { companyIdFor, legacyCompanyId } from './companies.js';
-import { invoiceBalance } from './payments.js';
+import { invoiceBalance, paymentMethods } from './payments.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -117,7 +117,7 @@ export function issueInvoice(products, draftId, data, preparePdf) {
   });
 }
 
-export function recordPayment({ companyId, number }, { amount, paidOn, note }) {
+export function recordPayment({ companyId, number }, { amount, paidOn, method, note }) {
   return changeRecords((records) => {
     const invoice = records.invoices.find((entry) => entry.number === number && companyIdFor(entry) === companyId);
     if (!invoice) throw new Error('La factura ya no está disponible.');
@@ -130,7 +130,8 @@ export function recordPayment({ companyId, number }, { amount, paidOn, note }) {
     if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== paidOn) {
       throw new Error('Escribe una fecha de pago válida.');
     }
-    invoice.payments = [...(invoice.payments ?? []), { amount, paidOn, note }];
+    if (!paymentMethods.has(method)) throw new Error('Selecciona un medio de pago.');
+    invoice.payments = [...(invoice.payments ?? []), { amount, paidOn, method, note }];
     store(records);
   });
 }

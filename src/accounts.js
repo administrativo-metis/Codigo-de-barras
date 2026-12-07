@@ -1,6 +1,6 @@
 import { companyIdFor, companyOptions, readCompanies } from './companies.js';
 import { customerKey, readCustomers } from './customers.js';
-import { invoiceBalance } from './payments.js';
+import { invoiceBalance, paymentMethodLabel, paymentMethods } from './payments.js';
 import { loadRecords, recordPayment, recordsKey } from './records.js';
 import { exportReport, formatMoney, invoiceDay, reportDate } from './reporting.js';
 
@@ -26,6 +26,9 @@ export function setupAccounts() {
   const exportButton = get('export-accounts');
   const paymentForm = get('record-payment-form');
   const amount = paymentForm.elements.amount;
+  const method = paymentForm.elements.method;
+  method.replaceChildren(new Option('Selecciona un medio de pago', '', true),
+    ...Array.from(paymentMethods, ([value, label]) => new Option(label, value)));
   const paymentFeedback = get('payment-feedback');
   const savePayment = get('save-payment');
   const fillBalance = get('fill-payment-balance');
@@ -111,7 +114,10 @@ export function setupAccounts() {
     get('invoice-payment-list').replaceChildren(...payments.slice().reverse().map((payment) => {
       const row = element('li');
       const detail = element('div');
-      detail.append(element('strong', formatMoney(payment.amount)), element('span', paymentDate(payment.paidOn)));
+      detail.append(
+        element('strong', formatMoney(payment.amount)),
+        element('span', `${paymentDate(payment.paidOn)} · ${paymentMethodLabel(payment.method)}`),
+      );
       if (payment.note) detail.append(element('span', payment.note));
       row.append(detail);
       return row;
@@ -167,6 +173,7 @@ export function setupAccounts() {
     const payment = {
       amount: amount.valueAsNumber,
       paidOn: paymentForm.elements.paidOn.value,
+      method: method.value,
       note: paymentForm.elements.note.value.trim(),
     };
     saving = true;

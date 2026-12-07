@@ -99,7 +99,7 @@
 #customer-history-list summary { cursor: pointer; font-size: 13px; font-weight: 650; }
 .account-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .account-filters label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; }
-.account-filters select { width: 100%; min-width: 0; padding: 9px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
+.account-filters select, #record-payment-form select { width: 100%; min-width: 0; padding: 9px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .account-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; }
 .account-totals div { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: #f6f8f0; }
 .account-totals dt { font-size: 12px; color: var(--muted); }

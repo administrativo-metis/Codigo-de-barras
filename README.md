@@ -49,6 +49,6 @@ Las empresas, sus consecutivos y el directorio de clientes se guardan en el mism
 
 ## Cuentas por cobrar
 
-En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo facturado, lo cobrado y el saldo pendiente. Usa **Registrar pago** para anotar un abono o **Usar saldo completo** para llenar el valor restante. El historial conserva el importe, la fecha y la referencia de cada pago.
+En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo facturado, lo cobrado y el saldo pendiente. Usa **Registrar pago** para anotar un abono o **Usar saldo completo** para llenar el valor restante. Selecciona en el desplegable el medio por el que recibiste el dinero. El historial conserva el importe, la fecha, el medio de pago y la referencia de cada movimiento.
 
 **Descargar estado de cuenta** exporta la selección actual, con hojas de resumen, facturas y pagos. Las facturas previas con saldo aparecen pendientes hasta que registres el pago correspondiente. Los movimientos se guardan en el mismo navegador.

@@ -2,7 +2,7 @@ import writeXlsxFile from 'write-excel-file/browser';
 import { copAmount, invoiceDay } from './reporting.js';
 import { companyIdFor } from './companies.js';
 import { customerKey } from './customers.js';
-import { invoiceBalance } from './payments.js';
+import { invoiceBalance, paymentMethodLabel } from './payments.js';
 
 function sheet(name, headers, rows) {
   return {
@@ -72,9 +72,9 @@ export function downloadAccountReport(invoices, filename) {
   const accounts = sheet('Facturas', [
     'Consecutivo', 'Fecha de emisión', 'Empresa', 'Cliente', 'Facturado (COP)', 'Cobrado (COP)', 'Pendiente (COP)', 'Estado',
   ], balances);
-  const payments = sheet('Pagos', ['Consecutivo', 'Empresa', 'Cliente', 'Fecha de pago', 'Pago (COP)', 'Referencia u observación'],
-    invoices.flatMap((invoice) => (invoice.payments ?? []).map(({ amount, paidOn, note }) => [
-      invoice.number, invoice.business?.name ?? '', invoice.customerName, paidOn, amount, note,
+  const payments = sheet('Pagos', ['Consecutivo', 'Empresa', 'Cliente', 'Fecha de pago', 'Pago (COP)', 'Medio de pago', 'Referencia u observación'],
+    invoices.flatMap((invoice) => (invoice.payments ?? []).map(({ amount, paidOn, method, note }) => [
+      invoice.number, invoice.business?.name ?? '', invoice.customerName, paidOn, amount, paymentMethodLabel(method), note,
     ])));
   return writeXlsxFile([summary, accounts, payments]).toFile(filename);
 }

@@ -90,9 +90,9 @@
         <button class="icon-button" type="button" data-close aria-label="Cerrar menú" autofocus><i data-lucide="x"></i></button>
       </div>
       <nav class="menu-links" aria-label="Opciones de la aplicación">
-        <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
         <button type="button" id="open-company"><i data-lucide="settings"></i> Empresas</button>
         <button type="button" id="open-customers"><i data-lucide="users"></i> Clientes</button>
+        <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
         <button type="button" id="open-accounts"><i data-lucide="wallet"></i> Cuentas por cobrar</button>
       </nav>
     </dialog>
@@ -339,6 +339,7 @@
         <div class="invoice-fields">
           <label>Valor recibido (COP)<input name="amount" type="number" min="1" step="1" inputmode="numeric" required></label>
           <label>Fecha del pago<input name="paidOn" type="date" required></label>
+          <label class="wide-field">Medio de pago<select name="method" required></select></label>
           <label class="wide-field">Referencia u observación<input name="note" maxlength="220"></label>
         </div>
         <div class="dialog-footer">
