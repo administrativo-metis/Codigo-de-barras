@@ -90,7 +90,10 @@ export function prepareInvoicePdf(invoice) {
   ensureSpace(24);
   const totalsX = width - margin - 79;
   text(`Subtotal: ${invoice.subtotal}`, { x: totalsX, maxWidth: 79 });
-  if (invoice.discount) text(`Descuento: ${invoice.discount}`, { x: totalsX, maxWidth: 79 });
+  if (invoice.discount) {
+    const label = invoice.discountPercent ? `Descuento (${invoice.discountPercent.toLocaleString('es-CO')} %)` : 'Descuento';
+    text(`${label}: ${invoice.discount}`, { x: totalsX, maxWidth: 79 });
+  }
   text(`Total final: ${invoice.total}`, { x: totalsX, maxWidth: 79, size: 13, bold: true });
   rule();
   text('Observaciones o recomendaciones', { size: 12, bold: true });

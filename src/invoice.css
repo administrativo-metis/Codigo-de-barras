@@ -33,7 +33,8 @@
 .invoice-table td input { width: min(110px, 100%); padding-inline: 6px; }
 .invoice-totals { max-width: 275px; margin: 12px 0 0 auto; display: grid; gap: 8px; font-size: 13px; }
 .invoice-totals > * { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.invoice-totals input { width: 110px; }
+.invoice-percent { display: flex; align-items: center; gap: 7px; }
+.invoice-percent input { width: 84px; }
 .invoice-grand-total { border-top: 1px solid var(--line); padding-top: 8px; font-size: 16px; font-weight: 750; }
 .invoice-footer { align-items: center; justify-content: space-between; }
 .invoice-socials { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; }

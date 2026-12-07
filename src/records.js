@@ -68,7 +68,7 @@ export function resumeDraft(id) {
     if (records.activeDraftId !== id) {
       if (records.products.length) {
         const current = records.drafts.find((entry) => entry.id === records.activeDraftId);
-        writeDraft(records, current ?? { customer: null, prices: [], discount: '', notes: '' });
+        writeDraft(records, current ?? { customer: null, prices: [], discountPercent: '', notes: '' });
       }
       records.products = draft.products;
       records.activeDraftId = id;

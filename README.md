@@ -34,7 +34,7 @@ El flujo instala con `npm ci`, compila con `npm run build` y publica el director
 ## Generar facturas
 
 1. Abre **Empresa** para guardar el nombre, teléfono, medio de pago, logo y mensaje comercial. Añade las redes que quieras mostrar y el enlace HTTPS de la encuesta o página de calificación.
-2. Registra los productos del pedido y pulsa **Generar factura**, debajo de los totales del registro. Crea un cliente o busca uno guardado. Completa los precios unitarios en COP y, si aplica, el descuento en COP. Puedes añadir observaciones o recomendaciones del pedido.
+2. Registra los productos del pedido y pulsa **Generar factura**, debajo de los totales del registro. Crea un cliente o busca uno guardado. Completa los precios unitarios en COP y, si aplica, escribe el número del descuento junto al signo `%`. El descuento aplicado y el total final se calculan en pesos colombianos. Puedes añadir observaciones o recomendaciones del pedido.
 3. Pulsa **Descargar PDF**. La factura recibe un consecutivo y el listado de productos queda vacío para la siguiente. El código QR y los enlaces de redes se pueden tocar en un lector de PDF compatible. El QR también se puede escanear desde una copia impresa.
 
 Pulsa **Guardar borrador** para conservar una factura incompleta. Desde **Documentos** puedes volver a abrirla o descargar una factura emitida. Al abrir otro borrador, la aplicación guarda el pedido que tenías en el listado. El historial y el consecutivo se guardan en el mismo navegador.

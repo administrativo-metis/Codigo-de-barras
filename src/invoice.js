@@ -215,15 +215,22 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       subtotal += amount;
       totalCell.textContent = valid ? money.format(amount) : '—';
     }
-    const discount = discountField.valueAsNumber || 0;
+    const percent = discountField.valueAsNumber || 0;
     const inRange = Number.isSafeInteger(subtotal);
-    discountField.max = String(inRange ? subtotal : 0);
-    const valid = inRange && discountField.validity.valid;
+    const validPercent = discountField.validity.valid;
+    const discount = invoice.legacyDiscount ?? (inRange && validPercent
+      ? Number((BigInt(subtotal) * BigInt(Math.round(percent * 100)) + 5000n) / 10000n) : 0);
+    const valid = inRange && validPercent && discount <= subtotal;
     get('invoice-subtotal').textContent = inRange ? money.format(subtotal) : '—';
+    get('invoice-discount').textContent = valid ? `${discount ? '− ' : ''}${money.format(discount)}` : '—';
     get('invoice-total').textContent = valid ? money.format(subtotal - discount) : '—';
-    invoiceFeedback.textContent = !inRange ? 'El subtotal supera el importe máximo.'
-      : discountField.validity.rangeOverflow ? 'El descuento no puede superar el subtotal.' : '';
-    return { subtotal, discount, total: subtotal - discount, valid };
+    get('invoice-legacy-discount').textContent = invoice.legacyDiscount
+      ? `Este borrador tiene un descuento guardado de ${money.format(invoice.legacyDiscount)}. Escribe un porcentaje para cambiarlo.` : '';
+    if (!inRange) invoiceFeedback.textContent = 'El subtotal supera el importe máximo.';
+    else if (!validPercent) invoiceFeedback.textContent = 'Ingresa un descuento entre 0 y 100, con hasta dos decimales.';
+    else if (discount > subtotal) invoiceFeedback.textContent = 'El descuento guardado supera el subtotal.';
+    else invoiceFeedback.textContent = '';
+    return { subtotal, discount, percent, total: subtotal - discount, valid };
   }
 
   function invoiceCompany() {
@@ -295,9 +302,11 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     const lines = products.map(priceRow);
     const prices = new Map(draft?.prices);
     for (const line of lines) line.price.value = prices.get(line.code) ?? '';
-    discountField.value = draft?.discount ?? '';
+    discountField.value = draft?.discountPercent ?? '';
     invoiceForm.elements.notes.value = draft?.notes ?? '';
-    invoice = { ...invoiceCompany(), products, draftId, lines, customer: null };
+    const previousAmount = Number(draft?.discount);
+    const legacyDiscount = Number.isSafeInteger(previousAmount) && previousAmount > 0 ? previousAmount : null;
+    invoice = { ...invoiceCompany(), products, draftId, lines, customer: null, legacyDiscount };
     get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
     resetCustomer(draft?.customer);
     setBusy(false);
@@ -316,7 +325,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       const draft = await saveDraft(invoice.products, invoice.draftId, {
         customer: invoice.customer,
         prices: invoice.lines.map(({ code, price }) => [code, price.value]),
-        discount: discountField.value,
+        ...(invoice.legacyDiscount === null ? { discountPercent: discountField.value } : { discount: invoice.legacyDiscount }),
         notes: invoiceForm.elements.notes.value,
       });
       invoice.draftId = draft.id;
@@ -329,6 +338,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     }
   });
   invoiceForm.addEventListener('input', (event) => {
+    if (event.target === discountField) invoice.legacyDiscount = null;
     if (event.target === discountField || event.target.closest('#invoice-lines')) updateTotals();
   });
 
@@ -347,7 +357,8 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
         name, quantity, total: money.format(quantity * price.valueAsNumber),
       })),
       subtotal: money.format(totals.subtotal),
-      discount: totals.discount ? money.format(totals.discount) : '',
+      discount: totals.discount || totals.percent ? money.format(totals.discount) : '',
+      discountPercent: totals.percent || undefined,
       total: money.format(totals.total),
     };
     setBusy(true);
