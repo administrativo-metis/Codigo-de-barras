@@ -59,7 +59,6 @@ export function prepareInvoicePdf(invoice) {
   }
   text(business.name, { ...information, size: 17, bold: true });
   text(`Teléfono: ${business.phone}`, { ...information, color: muted });
-  text(`Medio de pago: ${business.payment}`, { ...information, color: muted });
   if (hasLogo) y = Math.max(y, margin + 24);
   rule();
   text(`Factura ${invoice.number}`, { size: 23, bold: true });
@@ -100,31 +99,49 @@ export function prepareInvoicePdf(invoice) {
   rule();
   text('Observaciones o recomendaciones', { size: 12, bold: true });
   text(invoice.notes || '—');
-  ensureSpace(52);
-  rule();
+  y += 3;
+  ensureSpace(15);
+  text('Medios de pago', { size: 12, bold: true });
+  text(business.payment || '—');
 
-  text(business.slogan, { size: 12, bold: true });
-  let socialX = margin;
-  for (const { label, url } of business.socials ?? []) {
+  const socials = business.socials ?? [];
+  const leftWidth = (contentWidth - 12) / 2;
+  const sloganSize = 12;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(sloganSize);
+  const sloganHeight = pdf.splitTextToSize(business.slogan, leftWidth).length * sloganSize * 0.46;
+  ensureSpace(7 + sloganHeight + (socials.length ? 13 : 0) + 41);
+  rule();
+  const footerTop = y;
+
+  text(business.slogan, { size: sloganSize, bold: true, maxWidth: leftWidth });
+  for (const [index, { label, url }] of socials.entries()) {
+    const x = margin + index * 22;
     const logo = socialLogo(label);
-    if (!logo) {
-      if (socialX !== margin) y += 12;
-      text(label, { url, color: [54, 85, 37] });
-      socialX = margin;
-      continue;
+    if (logo) {
+      pdf.addImage(logo, 'PNG', x + 1, y + 4, 8, 8);
+      pdf.link(x, y + 3, 10, 10, { url });
+    } else {
+      pdf.setFontSize(9);
+      pdf.textWithLink(label, x, y + 8, { url });
     }
-    ensureSpace(55);
-    pdf.addImage(logo, 'PNG', socialX + 1, y + 4, 8, 8);
-    pdf.link(socialX, y + 3, 10, 10, { url });
-    socialX += 14;
   }
-  if (socialX !== margin) y += 13;
-  ensureSpace(41);
+  if (socials.length) y += 13;
   y += 3;
   pdf.addImage(invoice.qr, 'PNG', margin, y, 31, 31);
   pdf.link(margin, y, 31, 31, { url: business.survey });
   y += 32;
-  text('Califica nuestro servicio', { bold: true, color: [54, 85, 37], url: business.survey });
+  text('Califica nuestro servicio', { bold: true, color: [54, 85, 37], url: business.survey, maxWidth: leftWidth });
+
+  const right = width - margin;
+  pdf.setTextColor(...dark);
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(17);
+  pdf.text('Cuenta Exprés', right, footerTop + 8, { align: 'right' });
+  pdf.setTextColor(...muted);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(10);
+  pdf.text('Cuenta Lista · Cobro fácil', right, footerTop + 14, { align: 'right' });
 
   return () => pdf.save(`factura-${invoice.number}-${companyFilePart(invoice.business.name)}-${fileDate}.pdf`);
 }

@@ -32,6 +32,7 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 2. Incluir el logo, nombre, teléfono y medio de pago de la empresa, además del nombre, teléfono, dirección y observaciones del cliente.
 3. Incluir un campo separado de observaciones y recomendaciones para el pedido.
 4. Mostrar al final los logotipos enlazados de las redes sociales configuradas y el mensaje comercial o eslogan de la empresa. Incluir un código QR que se pueda tocar o escanear para abrir la encuesta de satisfacción o calificación del servicio.
+   En el PDF, situar los medios de pago debajo de las observaciones del pedido. En el pie, colocar los logotipos a la izquierda y el QR debajo, con **Cuenta Exprés** y **Cuenta Lista · Cobro fácil** en la columna derecha.
 5. Ofrecer una configuración de empresa para cargar el logo y editar los datos, redes, eslogan y enlace de la encuesta. En GitHub Pages la configuración se guarda en el navegador del dispositivo que la administra.
 6. Ubicar **Generar factura** debajo de los totales de productos, antes del listado. En la factura debe ser posible crear y guardar un cliente o buscar uno existente por nombre, teléfono o dirección. Reutilizar la empresa guardada en **Empresa** y usar el cliente seleccionado para el PDF. El directorio de clientes se guarda en el mismo navegador.
 
