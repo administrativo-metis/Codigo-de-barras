@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f8f3">
+    <meta name="description" content="Escanea, revisa y exporta un registro de productos a Excel.">
+    <link rel="icon" type="image/svg+xml" href="./public-mark.svg">
+    <title>Registro de productos · Código de barras</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <div class="brand"><span class="brand-mark"><i data-lucide="scan-barcode"></i></span><span>Código de barras</span></div>
+        <span class="storage" id="storage-status"><i data-lucide="hard-drive"></i> Guardado en este dispositivo</span>
+      </div>
+    </header>
+
+    <main class="shell">
+      <div class="intro">
+        <div>
+          <h1>Registro de productos</h1>
+          <p>Escanea códigos de barras, revisa tu lista y expórtala a Excel.</p>
+        </div>
+        <button class="button button-primary" id="open-preview"><i data-lucide="list-checks"></i> Vista previa <span class="button-count" id="preview-count">0</span></button>
+      </div>
+
+      <div class="layout">
+        <section class="panel scanner-panel" aria-labelledby="scanner-title">
+          <div class="panel-heading">
+            <span class="section-icon"><i data-lucide="scan-line"></i></span>
+            <div><h2 id="scanner-title">Escáner</h2><p>Usa la cámara o escribe el código.</p></div>
+          </div>
+          <div class="camera" id="camera">
+            <video id="video" playsinline muted hidden></video>
+            <div class="camera-content">
+              <div class="reticle" aria-hidden="true">
+                <b></b><b></b><b></b><b></b><i data-lucide="barcode"></i><span></span>
+              </div>
+              <p id="camera-label">Cámara desactivada</p>
+            </div>
+          </div>
+          <div class="scanner-actions">
+            <button class="button button-primary camera-button" id="camera-button"><i data-lucide="camera"></i> <span>Activar cámara</span></button>
+            <form class="lookup" id="lookup-form">
+              <label for="lookup-code">Código de barras</label>
+              <div class="lookup-input">
+                <input id="lookup-code" name="code" placeholder="Ej. 3017620422003" required maxlength="80" autocomplete="off" spellcheck="false">
+                <button class="button button-outline" type="submit" id="lookup-button"><i data-lucide="search"></i> Buscar</button>
+              </div>
+            </form>
+            <p class="lookup-feedback" id="lookup-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="panel session-panel" aria-labelledby="session-title">
+          <div class="panel-heading session-heading">
+            <span class="section-icon"><i data-lucide="clipboard-list"></i></span>
+            <div><h2 id="session-title">Productos registrados</h2><p>Los códigos repetidos suman una unidad.</p></div>
+            <button class="button button-outline add-button" id="session-add"><i data-lucide="plus"></i> Agregar</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="stat-label"><i data-lucide="package"></i> Productos</span><strong id="product-count">0</strong></div>
+            <div class="stat"><span class="stat-label"><i data-lucide="layers"></i> Unidades</span><strong id="unit-count">0</strong></div>
+            <div class="stat"><span class="stat-label"><i data-lucide="circle-alert"></i> Sin nombre</span><strong id="pending-count">0</strong></div>
+          </div>
+          <div class="session-content" id="session-content"></div>
+          <div class="session-footer"><i data-lucide="database"></i> Catálogo de alimentos <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts <i data-lucide="arrow-up-right"></i></a></div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="preview-dialog" class="dialog preview-dialog" aria-labelledby="preview-title">
+      <div class="dialog-heading">
+        <div><h2 id="preview-title">Vista previa</h2><p>Agrega, edita o elimina productos antes de exportar.</p></div>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar vista previa"><i data-lucide="x"></i></button>
+      </div>
+      <div id="preview-content" class="preview-content"></div>
+      <div class="dialog-footer">
+        <button class="button button-outline" id="preview-add"><i data-lucide="plus"></i> Agregar producto</button>
+        <button class="button button-primary" id="export-button"><i data-lucide="download"></i> Descargar Excel</button>
+      </div>
+      <p class="dialog-feedback" id="export-feedback" role="status"></p>
+    </dialog>
+
+    <dialog id="editor-dialog" class="dialog editor-dialog" aria-labelledby="editor-title">
+      <form id="editor-form">
+        <div class="dialog-heading">
+          <h2 id="editor-title">Agregar producto</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar editor"><i data-lucide="x"></i></button>
+        </div>
+        <div class="fields">
+          <label>Código de barras<input name="code" maxlength="80" required autocomplete="off" spellcheck="false"></label>
+          <label>Nombre del producto<input name="name" maxlength="200" required></label>
+          <label>Marca<input name="brand" maxlength="160"></label>
+          <label>Presentación<input name="size" maxlength="120" placeholder="Ej. 500 g"></label>
+          <label>Cantidad<input name="quantity" type="number" min="1" max="999999999" step="1" required></label>
+          <label>Notas<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+        </div>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cancelar</button>
+          <button class="button button-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" class="dialog editor-dialog" aria-labelledby="delete-title">
+      <div class="dialog-heading"><h2 id="delete-title">Eliminar producto</h2></div>
+      <p id="delete-description"></p>
+      <div class="dialog-footer">
+        <button class="button button-outline" type="button" data-close autofocus>Cancelar</button>
+        <button class="button button-danger" id="confirm-delete" type="button">Eliminar</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
