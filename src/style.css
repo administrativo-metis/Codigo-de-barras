@@ -65,6 +65,14 @@ h1 { font-size: clamp(2.1rem, 4.6vw, 3.45rem); line-height: 1.04; letter-spacing
 .reticle b:nth-child(4) { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 8px; }
 .reticle svg { width: 76px; height: 46px; stroke-width: .85; opacity: .68; }
 .reticle > span { position: absolute; width: 114%; height: 1px; inset-inline: -7%; top: 50%; background: #d3f579bb; box-shadow: 0 0 12px 2px #b4f05154; }
+.camera.scanning .reticle > span { background: #dcf56e; animation: scan-sweep 1.2s ease-in-out infinite alternate; }
+@keyframes scan-sweep {
+  from { top: 9%; }
+  to { top: 91%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera.scanning .reticle > span { animation: none; }
+}
 .camera.active .reticle svg { visibility: hidden; }
 .scanner-actions { padding: 14px 23px 19px; }
 .camera-button { width: 100%; }

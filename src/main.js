@@ -268,12 +268,16 @@ get('scan-next').addEventListener('click', () => {
 
 function renderCamera() {
   const active = Boolean(capture?.stream);
-  const opening = Boolean(capture && !active);
+  const scanning = Boolean(capture?.controls);
   camera.classList.toggle('active', active);
+  camera.classList.toggle('scanning', scanning);
   video.hidden = !active;
   cameraButton.setAttribute('aria-pressed', String(active));
   cameraButton.querySelector('span').textContent = capture ? 'Detener cámara' : 'Activar cámara';
-  get('camera-label').textContent = active ? 'Centra el código en el marco' : opening ? 'Abriendo cámara…' : 'Cámara desactivada';
+  const label = get('camera-label');
+  if (scanning) label.textContent = 'Buscando código de barras…';
+  else if (capture) label.textContent = 'Abriendo cámara…';
+  else label.textContent = 'Cámara desactivada';
 }
 
 function stopCamera() {
@@ -308,12 +312,20 @@ async function startCamera(ignoredCode) {
       return;
     }
     current.stream = stream;
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener('ended', () => {
+        if (capture !== current) return;
+        stopCamera();
+        lookupFeedback.textContent = 'La cámara se desconectó. Puedes activarla de nuevo o escribir el código.';
+      }, { once: true });
+    }
     renderCamera();
     current.controls = await scanStream(stream, video, (code) => {
       if (capture !== current || code.length > 80) return;
       void reviewCode(code);
     }, ignoredCode);
-    if (capture !== current) current.controls.stop();
+    if (capture === current) renderCamera();
+    else current.controls.stop();
   } catch (error) {
     if (capture !== current) return;
     stopCamera();

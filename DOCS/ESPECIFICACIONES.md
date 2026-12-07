@@ -57,3 +57,7 @@ Guardar la aplicación en el repositorio público `administrativo-metis/Codigo-d
 2. Seleccionar la empresa al generar la factura y conservar esa selección al guardar y retomar un borrador.
 3. Filtrar **Documentos** por una o varias empresas en simultáneo. Aplicar el filtro al listado de facturas, al de borradores y al Excel consolidado.
 4. Identificar la razón social de cada compra en el historial de clientes y en las hojas de facturas y productos de sus Excel individuales y consolidados.
+
+### Indicador del escáner
+
+Mientras el escáner busca un código, mostrar el estado «Buscando código de barras…» y hacer que la barra verde recorra el marco de arriba abajo. Detener el movimiento cuando se detecte un código o se apague la cámara. Mantener la barra fija cuando el dispositivo tenga activada la reducción de movimiento.
