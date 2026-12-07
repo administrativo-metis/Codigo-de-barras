@@ -1,6 +1,6 @@
-import { companyIdFor } from './companies.js';
+import { companyIdFor, invoiceSequence } from './companies.js';
 import { barcodeKey } from './products.js';
-import { invoiceSequence } from './records.js';
+import { stockQuantity } from './order-origin.js';
 
 const codeHeaders = ['codigo de barras', 'codigo', 'ean', 'upc'];
 const nameHeaders = ['producto', 'nombre', 'nombre producto', 'nombre del producto', 'descripcion'];
@@ -68,31 +68,57 @@ function stockRows(data, start, columns) {
   return products;
 }
 
-export function inventorySales(inventory, invoices, companyId) {
-  const products = inventory.products.map((item) => ({ ...item, sold: 0 }));
-  const codes = new Map();
+export function inventoryKey({ code, name }) {
+  return code ? `code:${barcodeKey(code)}` : `name:${stockName(name)}`;
+}
+
+export function inventoryMatcher(products) {
+  const keys = new Map();
   const names = new Map();
   for (const item of products) {
-    if (item.code) codes.set(barcodeKey(item.code), item);
+    keys.set(inventoryKey(item), item);
     const key = stockName(item.name);
     names.set(key, names.has(key) ? null : item);
   }
+  return (line) => {
+    if (keys.has(line.stockItemKey)) return keys.get(line.stockItemKey);
+    const sameName = names.get(stockName(line.name));
+    return line.code ? keys.get(inventoryKey(line)) ?? (sameName && !sameName.code ? sameName : null) : sameName;
+  };
+}
+
+export function inventorySales(inventory, invoices, companyId) {
+  const products = inventory.products.map((item) => ({ ...item, sold: 0 }));
+  const match = inventoryMatcher(products);
 
   const outside = new Map();
   for (const invoice of invoices) {
     if (companyIdFor(invoice) !== companyId || invoiceSequence(invoice) < inventory.fromNumber) continue;
-    for (const { name, code = '', quantity } of invoice.lines) {
-      const sameName = names.get(stockName(name));
-      const item = code ? codes.get(barcodeKey(code)) ?? (sameName && !sameName.code ? sameName : null) : sameName;
-      if (item) {
-        item.sold += quantity;
-        continue;
-      }
-      const key = code ? `code:${barcodeKey(code)}` : `name:${stockName(name)}`;
-      if (!outside.has(key)) outside.set(key, { code, name, sold: 0 });
-      outside.get(key).sold += quantity;
+    for (const line of invoice.lines) {
+      const item = match(line);
+      const fromStock = stockQuantity(line);
+      const ordered = line.catalogOrderQuantity ?? 0;
+      if (item) item.sold += fromStock;
+      const untracked = item ? ordered : line.quantity;
+      if (!untracked) continue;
+
+      const key = inventoryKey(line);
+      if (!outside.has(key)) outside.set(key, { code: line.code, name: line.name, sold: 0, ordered: 0 });
+      const entry = outside.get(key);
+      entry.sold += untracked;
+      entry.ordered += ordered;
     }
   }
 
   return { products, outside: Array.from(outside.values()) };
+}
+
+export function reserveStock(inventory, invoices, companyId, products) {
+  const { products: items } = inventorySales(inventory, invoices, companyId);
+  const match = inventoryMatcher(items);
+  for (const product of products) {
+    const item = match(product);
+    if (item) item.sold += stockQuantity(product);
+  }
+  return { items, match };
 }

@@ -73,7 +73,7 @@ export function setupInventory() {
 
     const outside = reportData.outside.filter(matches);
     const outsideRows = document.createDocumentFragment();
-    for (const item of outside) outsideRows.append(tableRow(item, [item.sold]));
+    for (const item of outside) outsideRows.append(tableRow(item, [item.sold, item.ordered]));
     get('inventory-outside').replaceChildren(outsideRows);
     get('inventory-outside-table').hidden = !outside.length;
     const total = outside.reduce((sum, item) => sum + item.sold, 0);

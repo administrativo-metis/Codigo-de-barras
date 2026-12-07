@@ -1,5 +1,7 @@
-import { companyIdFor, legacyCompanyId } from './companies.js';
+import { companyIdFor, invoiceSequence, legacyCompanyId } from './companies.js';
 import { invoiceBalance, paymentMethods } from './payments.js';
+import { stockCompanies, stockQuantity } from './order-origin.js';
+import { reserveStock } from './inventory-data.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -81,10 +83,6 @@ export function resumeDraft(id) {
   });
 }
 
-export function invoiceSequence(invoice) {
-  return Number(/^FAC-(\d+)$/.exec(invoice.number)?.[1] ?? 0);
-}
-
 function nextInvoiceNumber(records, companyId) {
   const saved = records.nextNumbers?.[companyId];
   if (saved) return saved;
@@ -100,6 +98,24 @@ function nextInvoiceNumber(records, companyId) {
 export function issueInvoice(products, draftId, data, preparePdf) {
   return changeRecords((records) => {
     checkProducts(records, products, draftId);
+    const companies = stockCompanies(products);
+    if (companies.size && (companies.size !== 1 || !companies.has(data.companyId))) {
+      const error = new Error('Factura con la empresa del inventario que usaste, o revisa el origen de los productos registrados.');
+      error.name = 'StockCompanyMismatch';
+      throw error;
+    }
+    if (companies.size) {
+      const inventory = records.inventories?.[data.companyId];
+      const { match } = reserveStock(inventory ?? { products: [] }, records.invoices, data.companyId, products);
+      for (const product of products) {
+        if (!product.stockCompanyId || stockQuantity(product) === 0) continue;
+        const item = match(product);
+        if (item && item.sold <= item.stock) continue;
+        const error = new Error(`La cantidad de «${product.name || product.code}» supera el stock disponible. Ajusta el producto y vuelve a facturar.`);
+        error.name = 'StockUnavailable';
+        throw error;
+      }
+    }
     const nextNumber = nextInvoiceNumber(records, data.companyId);
     const number = `FAC-${String(nextNumber).padStart(6, '0')}`;
     const document = { ...data, number, issuedAt: new Date().toISOString() };

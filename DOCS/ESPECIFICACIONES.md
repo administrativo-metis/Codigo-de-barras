@@ -78,3 +78,9 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 1. Permitir cargar un archivo Excel `.xlsx` de existencias por empresa desde **Menú → Inventario**. Usar la primera hoja que contenga las columnas **Producto** y **Stock**. **Código de barras** es opcional. Ofrecer una plantilla y validar los datos antes de guardar la carga.
 2. Mostrar por producto el stock cargado, las unidades vendidas desde la carga y el stock disponible. Descontar ventas a partir de las facturas emitidas para esa empresa. Hacer coincidir primero por código. Si falta el código de una de las partes, usar un nombre coincidente y único en el inventario.
 3. Informar aparte las ventas sin una coincidencia en inventario. Permitir reemplazar la base con existencias actuales mediante confirmación, conservando las facturas previas. Mantener el stock por empresa en el navegador.
+
+### Ventas por catálogo
+
+1. Permitir escoger productos con existencias desde **Productos registrados → Agregar manualmente → Buscar en inventario**. Buscar por nombre o código, mostrar la cantidad disponible y usar la empresa del inventario para facturar.
+2. En la confirmación de un código escaneado, permitir marcar unidades como **Pedido para este cliente**. En el editor manual, permitir ajustar cuántas unidades del producto corresponden a un encargo.
+3. Combinar en una factura las unidades del inventario y las unidades compradas por encargo. Para un mismo código, facturar la cantidad total en una línea y descontar solo las unidades que salen del inventario. Conservar esta distribución en borradores y mostrarla en el control interno. La factura del cliente muestra el producto y la cantidad total.

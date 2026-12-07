@@ -5,6 +5,7 @@ import { issueInvoice, loadRecords, resumeDraft, saveDraft } from './records.js'
 import { companyOptions, httpsLink, legacyCompanyId, readCompanies } from './companies.js';
 import { setupCompanyAdmin } from './company-admin.js';
 import { socialLogo } from './social-logos.js';
+import { stockCompanies } from './order-origin.js';
 
 const money = new Intl.NumberFormat('es-CO', {
   style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0,
@@ -51,7 +52,8 @@ function priceRow(product) {
   priceCell.append(price);
   const totalCell = node('td', '—');
   row.append(productCell, node('td', String(product.quantity)), priceCell, totalCell);
-  return { code: product.code, id: product.id, name, quantity: product.quantity, row, price, totalCell };
+  const { code, id, quantity, catalogOrderQuantity, stockItemKey } = product;
+  return { code, id, name, quantity, catalogOrderQuantity, stockItemKey, row, price, totalCell };
 }
 
 function priceKey(code, id) {
@@ -170,7 +172,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     saveDraftButton.disabled = value;
     for (const button of closeInvoice) button.disabled = value;
     for (const field of invoiceFields) field.disabled = value;
-    companyPicker.disabled = value || !invoiceCompanies.length;
+    companyPicker.disabled = value || !invoiceCompanies.length || invoice.stockCompanyPinned;
     updateDownloadButton();
   }
 
@@ -187,12 +189,13 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     invoiceForm.reset();
     let draftId = null;
     let draft;
+    const pinned = stockCompanies(products);
     invoiceCompanies = [];
     try {
       const records = loadRecords();
       draftId = records.activeDraftId;
       draft = records.drafts.find(({ id }) => id === draftId);
-      invoiceCompanies = readCompanies(records);
+      invoiceCompanies = readCompanies(records).filter(({ id }) => !pinned.size || (pinned.size === 1 && pinned.has(id)));
     } catch {
       get('export-feedback').textContent = 'No se pudieron leer los documentos guardados en este navegador.';
     }
@@ -203,11 +206,16 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
     invoiceForm.elements.notes.value = draft?.notes ?? '';
     const previousAmount = Number(draft?.discount);
     const legacyDiscount = Number.isSafeInteger(previousAmount) && previousAmount > 0 ? previousAmount : null;
-    invoice = { products, draftId, lines, customer: null, legacyDiscount };
+    invoice = { products, draftId, lines, customer: null, legacyDiscount, stockCompanyPinned: pinned.size > 0 };
     companyOptions(companyPicker, invoiceCompanies);
     const companyId = draft ? draft.companyId ?? legacyCompanyId : '';
     companyPicker.value = invoiceCompanies.some(({ id }) => id === companyId) ? companyId
       : invoiceCompanies.length === 1 ? invoiceCompanies[0].id : '';
+    const stockHint = get('invoice-stock-company');
+    stockHint.hidden = !pinned.size;
+    stockHint.textContent = invoiceCompanies.length === 1 && pinned.size
+      ? `El inventario seleccionado corresponde a ${invoiceCompanies[0].name}.`
+      : 'Revisa la empresa de los productos seleccionados del inventario.';
     selectInvoiceCompany();
     get('invoice-lines').replaceChildren(...lines.map(({ row }) => row));
     resetCustomer(draft?.customer);
@@ -258,9 +266,11 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       business: current.business,
       ...current.customer,
       notes: data.get('notes').trim(),
-      lines: current.lines.map(({ code, name, quantity, price }) => ({
+      lines: current.lines.map(({ code, name, quantity, price, catalogOrderQuantity, stockItemKey }) => ({
         code, name, quantity, unitPrice: price.valueAsNumber, totalAmount: quantity * price.valueAsNumber,
         total: money.format(quantity * price.valueAsNumber),
+        ...(catalogOrderQuantity && { catalogOrderQuantity }),
+        ...(stockItemKey && { stockItemKey }),
       })),
       subtotalAmount: totals.subtotal,
       discountAmount: totals.discount,
@@ -285,7 +295,7 @@ export function setupInvoice({ getProducts, replaceProducts, stopCamera }) {
       get('export-feedback').textContent = `Factura ${issued.number} generada y guardada en Documentos.`;
     } catch (error) {
       if (issued) get('export-feedback').textContent = `Factura ${issued.number} guardada. Puedes descargar el PDF desde Documentos.`;
-      else invoiceFeedback.textContent = error.name === 'ProductsChanged' ? error.message
+      else invoiceFeedback.textContent = ['ProductsChanged', 'StockCompanyMismatch', 'StockUnavailable'].includes(error.name) ? error.message
         : 'No se pudo generar y guardar la factura. Conservamos el registro para que puedas reintentar.';
     } finally {
       setBusy(false);

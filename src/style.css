@@ -134,6 +134,10 @@ textarea { resize: vertical; }
 .scan-summary dt { color: var(--muted); }
 .scan-summary dd { margin: 0; }
 .scan-quantity { display: grid; gap: 6px; width: min(160px, 100%); font-size: 13px; font-weight: 700; }
+.scan-fields { display: grid; gap: 10px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: end; }
+.scan-fields label { min-width: 0; display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.scan-fields select { width: 100%; min-width: 0; border: 1px solid #dce1d5; border-radius: 9px; padding: 10px 6px; background: #fcfdf9; color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
+.editor-inventory-button, #stock-picker-quantity { margin-top: 12px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
 .fields label:nth-child(-n+2), .fields label:last-child { grid-column: 1 / -1; }
 .dialog-feedback:not(:empty), #delete-description { margin-top: 12px; }
@@ -169,4 +173,5 @@ textarea { resize: vertical; }
   .session-invoice .button { width: 100%; }
   .dialog { padding: 14px; }
   .dialog-footer { flex-wrap: wrap; }
+  .scan-fields { grid-template-columns: 1fr; }
 }

@@ -8,6 +8,9 @@ import { setupInvoice } from './invoice.js';
 import { setupCustomerDirectory } from './customer-directory.js';
 import { setupAccounts } from './accounts.js';
 import { setupInventory } from './inventory.js';
+import { inventoryKey, stockName } from './inventory-data.js';
+import { stockQuantity } from './order-origin.js';
+import { setupStockPicker } from './stock-picker.js';
 import { loadRecords, recordsKey, saveProducts } from './records.js';
 import './style.css';
 
@@ -114,6 +117,13 @@ function fillProductList(container) {
     const extra = [product.brand, product.size].filter(Boolean).join(' · ');
     if (extra) details.append(` · ${extra}`);
     info.append(element('strong', 'product-name', name), details);
+    if (product.catalogOrderQuantity || product.stockCompanyId) {
+      const origins = [];
+      const fromStock = stockQuantity(product);
+      if (fromStock) origins.push(`${formatNumber.format(fromStock)} ${product.stockCompanyId ? 'de stock' : 'de venta regular'}`);
+      if (product.catalogOrderQuantity) origins.push(`${formatNumber.format(product.catalogOrderQuantity)} por encargo`);
+      info.append(element('p', 'product-details', origins.join(' · ')));
+    }
     if (product.notes) info.append(element('p', 'product-notes', product.notes));
 
     const actions = element('div', 'product-actions', element('span', 'quantity', `× ${formatNumber.format(product.quantity)}`));
@@ -192,6 +202,7 @@ function reviewScan(product) {
     : 'Puedes agregar el código y completar los datos en Productos registrados.';
   get('scan-limit').textContent = remaining <= 0 ? 'Este producto alcanzó la cantidad máxima permitida.' : '';
   scanQuantity.value = '1';
+  scanForm.elements.origin.value = 'stock';
   scanQuantity.max = remaining;
   scanQuantity.disabled = remaining <= 0;
   get('scan-add').disabled = remaining <= 0;
@@ -243,10 +254,12 @@ scanForm.addEventListener('submit', async (event) => {
   const total = (existing?.quantity ?? 0) + quantity;
   if (!Number.isInteger(quantity) || quantity < 1 || total > maxQuantity) return;
 
+  const ordered = scanForm.elements.origin.value === 'catalog-order' ? quantity : 0;
   if (existing) {
     existing.quantity = total;
+    existing.catalogOrderQuantity = (existing.catalogOrderQuantity ?? 0) + ordered;
   } else {
-    products.unshift({ ...scannedProduct, quantity });
+    products.unshift({ ...scannedProduct, quantity, catalogOrderQuantity: ordered });
   }
   const name = scannedProduct.name || scannedProduct.code;
   scannedProduct = null;
@@ -356,6 +369,9 @@ function openEditor(product = null) {
     editorForm.elements[key].setCustomValidity('');
   }
   editorForm.elements.quantity.value = product?.quantity ?? 1;
+  editorForm.elements.catalogOrderQuantity.value = product?.catalogOrderQuantity || '';
+  editorForm.elements.catalogOrderQuantity.max = editorForm.elements.quantity.value;
+  get('open-stock-picker').hidden = Boolean(product);
   editor.showModal();
   editorForm.elements.name.focus();
 }
@@ -363,6 +379,9 @@ function openEditor(product = null) {
 for (const input of [editorForm.elements.code, editorForm.elements.name]) {
   input.addEventListener('input', () => input.setCustomValidity(''));
 }
+editorForm.elements.quantity.addEventListener('input', () => {
+  editorForm.elements.catalogOrderQuantity.max = editorForm.elements.quantity.value || '0';
+});
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
@@ -406,9 +425,17 @@ editorForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  const record = { ...values, quantity: Number(values.quantity) };
+  const record = {
+    ...values,
+    quantity: Number(values.quantity),
+    catalogOrderQuantity: Number(values.catalogOrderQuantity),
+  };
   if (!code && !editing?.id) record.id = crypto.randomUUID();
   if (editing) {
+    if (editing.stockItemKey && inventoryKey(editing) !== inventoryKey(record)) {
+      delete editing.stockCompanyId;
+      delete editing.stockItemKey;
+    }
     const source = sameCode(editing.code, code) && editing.source === 'catalog' ? 'catalog' : 'manual';
     Object.assign(editing, record, { source });
   } else {
@@ -417,6 +444,30 @@ editorForm.addEventListener('submit', async (event) => {
   await persist();
   editor.close();
 });
+
+async function addStockProduct(item, count, companyId) {
+  if (savingProducts) return false;
+  const key = inventoryKey(item);
+  const existing = item.code ? registeredProduct(item.code) : products.find((product) => (
+    product.stockItemKey === key || (!product.code && stockName(product.name) === stockName(item.name))
+  ));
+  const quantity = (existing?.quantity ?? 0) + count;
+  if (quantity > maxQuantity) return false;
+  if (existing?.stockItemKey && stockQuantity(existing) > 0
+    && (existing.stockItemKey !== key || existing.stockCompanyId !== companyId)) return false;
+
+  const stock = { stockItemKey: key, stockCompanyId: companyId };
+  if (existing) Object.assign(existing, stock, { quantity, name: existing.name || item.name });
+  else products.unshift({
+    code: item.code,
+    name: item.name,
+    quantity,
+    source: 'manual',
+    ...(!item.code && { id: crypto.randomUUID() }),
+    ...stock,
+  });
+  return persist();
+}
 
 get('confirm-delete').addEventListener('click', async () => {
   if (savingProducts) return;
@@ -466,6 +517,7 @@ setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
 setupCustomerDirectory();
 setupAccounts();
 setupInventory();
+setupStockPicker({ getProducts: () => products, addStockProduct, editor });
 
 const menu = get('main-menu');
 const menuButton = get('open-menu');

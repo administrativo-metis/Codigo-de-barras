@@ -116,9 +116,15 @@
           </dl>
           <p id="scan-details" class="dialog-feedback"></p>
         </div>
-        <label class="scan-quantity">Cantidad a agregar
-          <input name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
-        </label>
+        <div class="scan-fields">
+          <label class="scan-quantity">Cantidad a agregar
+            <input name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+          </label>
+          <label>Origen<select name="origin">
+            <option value="stock">Stock o venta regular</option>
+            <option value="catalog-order">Pedido para este cliente</option>
+          </select></label>
+        </div>
         <p id="scan-limit" class="dialog-feedback" role="status"></p>
         <div class="dialog-footer">
           <button class="button button-outline" id="scan-next" type="button"><i data-lucide="scan-line"></i> Escanear otro producto</button>
@@ -133,17 +139,38 @@
           <h2 id="editor-title">Agregar producto</h2>
           <button class="icon-button" type="button" data-close aria-label="Cerrar editor"><i data-lucide="x"></i></button>
         </div>
+        <button class="button button-outline editor-inventory-button" id="open-stock-picker" type="button"><i data-lucide="search"></i> Buscar en inventario</button>
         <div class="fields">
           <label>Nombre del producto<input name="name" maxlength="200" required></label>
           <label>Código de barras (opcional)<input name="code" maxlength="80" autocomplete="off" spellcheck="false"></label>
           <label>Marca<input name="brand" maxlength="160"></label>
           <label>Presentación<input name="size" maxlength="120" placeholder="Ej. 500 g"></label>
           <label>Cantidad<input name="quantity" type="number" min="1" max="999999999" step="1" required></label>
+          <label>Unidades por encargo<input name="catalogOrderQuantity" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
           <label>Notas<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
         </div>
         <div class="dialog-footer">
           <button class="button button-outline" type="button" data-close>Cancelar</button>
           <button class="button button-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="stock-picker-dialog" class="dialog editor-dialog" aria-labelledby="stock-picker-title">
+      <form id="stock-picker-form">
+        <div class="dialog-heading">
+          <h2 id="stock-picker-title">Buscar en inventario</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar búsqueda de inventario"><i data-lucide="x"></i></button>
+        </div>
+        <div class="company-selector"><label>Empresa del inventario<select name="company" required></select></label></div>
+        <label class="inventory-search">Buscar por nombre o código<input type="search" name="query" autocomplete="off"></label>
+        <ul id="stock-picker-results" class="customer-results" aria-label="Productos disponibles"></ul>
+        <p class="dialog-feedback" id="stock-picker-feedback" role="status"></p>
+        <div id="stock-picker-selection" class="invoice-selected-client" hidden></div>
+        <label id="stock-picker-quantity" class="scan-quantity" hidden>Cantidad del stock<input name="quantity" type="number" min="1" step="1" inputmode="numeric" required disabled></label>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cancelar</button>
+          <button class="button button-primary" id="add-from-stock" type="submit" disabled>Agregar del inventario</button>
         </div>
       </form>
     </dialog>
@@ -199,6 +226,7 @@
         <div class="company-selector">
           <label>Empresa que factura<select id="invoice-company-picker" name="company" required></select></label>
         </div>
+        <p id="invoice-stock-company" class="dialog-feedback" hidden></p>
         <div id="invoice-company" class="invoice-company" hidden></div>
         <p id="invoice-company-missing" class="dialog-feedback" hidden>Agrega una empresa desde el menú Empresas para habilitar la facturación.</p>
         <fieldset class="invoice-section">
@@ -405,7 +433,7 @@
         <p id="inventory-outside-status" class="dialog-feedback"></p>
         <div class="inventory-table-wrap" id="inventory-outside-table" hidden>
           <table class="invoice-table" aria-label="Productos vendidos fuera del inventario">
-            <thead><tr><th scope="col">Producto</th><th scope="col">Vendido</th></tr></thead>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Vendido</th><th scope="col">Por encargo</th></tr></thead>
             <tbody id="inventory-outside"></tbody>
           </table>
         </div>

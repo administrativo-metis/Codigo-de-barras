@@ -19,6 +19,10 @@ export function companyIdFor(entry) {
   return entry.companyId ?? legacyCompanyId;
 }
 
+export function invoiceSequence(invoice) {
+  return Number(/^FAC-(\d+)$/.exec(invoice.number)?.[1] ?? 0);
+}
+
 export function readCompanies(records) {
   const saved = localStorage.getItem(companiesKey);
   if (saved !== null) return JSON.parse(saved).filter(validCompany);
