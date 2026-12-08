@@ -61,4 +61,6 @@ En **Menú → Inventario**, selecciona la empresa y descarga la plantilla o car
 
 Confirma la carga para usarla como base. Las facturas emitidas después de guardarla descuentan las unidades coincidentes. El código tiene prioridad y los nombres únicos ayudan a identificar productos cuando falta un código. Las ventas sin coincidencia aparecen aparte. Al cargar existencias actuales de nuevo, puedes confirmar el reemplazo para empezar la comparación desde esa carga. Los datos quedan guardados en el mismo navegador.
 
-Para una venta por catálogo, elige las existencias desde **Agregar manualmente → Buscar en inventario** y marca lo que llegó del proveedor como **Pedido para este cliente** al confirmar el escaneo. También puedes ajustar las unidades por encargo en el editor del producto. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.
+En **Inventario → Agregar al stock**, registra un producto nuevo o suma unidades a uno existente. Para reponer un producto con código, puedes indicar su código y las unidades recibidas.
+
+Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.

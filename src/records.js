@@ -1,7 +1,7 @@
 import { companyIdFor, invoiceSequence, legacyCompanyId } from './companies.js';
 import { invoiceBalance, paymentMethods } from './payments.js';
 import { stockCompanies, stockQuantity } from './order-origin.js';
-import { reserveStock } from './inventory-data.js';
+import { inventoryKey, reserveStock, stockName } from './inventory-data.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -104,14 +104,17 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       error.name = 'StockCompanyMismatch';
       throw error;
     }
-    if (companies.size) {
+    const stockLines = products.filter((product) => (product.stockCompanyId || product.requireStock) && stockQuantity(product) > 0);
+    if (stockLines.length) {
       const inventory = records.inventories?.[data.companyId];
       const { match } = reserveStock(inventory ?? { products: [] }, records.invoices, data.companyId, products);
-      for (const product of products) {
-        if (!product.stockCompanyId || stockQuantity(product) === 0) continue;
+      for (const product of stockLines) {
         const item = match(product);
         if (item && item.sold <= item.stock) continue;
-        const error = new Error(`La cantidad de «${product.name || product.code}» supera el stock disponible. Ajusta el producto y vuelve a facturar.`);
+        const name = product.name || product.code;
+        const error = new Error(item
+          ? `La cantidad de «${name}» supera el stock disponible. Revisa la cantidad o registra una entrada en Inventario.`
+          : `«${name}» no está en el inventario de esta empresa. Agrégalo en Inventario o revisa su origen.`);
         error.name = 'StockUnavailable';
         throw error;
       }
@@ -146,6 +149,36 @@ export function saveInventory(companyId, products, previousId) {
     }
     const inventory = { id: crypto.randomUUID(), products, uploadedAt: new Date().toISOString(),
       fromNumber: nextInvoiceNumber(records, companyId) };
+    store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
+  });
+}
+
+export function addInventoryStock(companyId, { code, name, quantity }) {
+  return changeRecords((records) => {
+    const invalid = (message) => Object.assign(new Error(message), { name: 'InvalidStockEntry' });
+    if (!Number.isSafeInteger(quantity) || quantity < 1) throw invalid('Ingresa una cantidad entera mayor que cero.');
+    if (!name && !code) throw invalid('Escribe el nombre o el código de barras del producto.');
+
+    const current = records.inventories?.[companyId];
+    const products = current?.products ?? [];
+    const key = inventoryKey({ code, name });
+    const matches = code ? products.filter((item) => inventoryKey(item) === key)
+      : products.filter((item) => stockName(item.name) === stockName(name));
+    if (matches.length > 1) throw invalid('Hay varios productos con ese nombre. Usa el código de barras.');
+    const [existing] = matches;
+    if (!existing && !name) throw invalid('Escribe un nombre para registrar este producto nuevo.');
+
+    const stock = (existing?.stock ?? 0) + quantity;
+    if (!Number.isSafeInteger(stock)) throw invalid('La cantidad supera el máximo de unidades que se puede registrar.');
+    const nextNumber = nextInvoiceNumber(records, companyId);
+    const inventory = {
+      uploadedAt: new Date().toISOString(),
+      fromNumber: nextNumber,
+      ...current,
+      id: crypto.randomUUID(),
+      products: existing ? products.map((item) => item === existing ? { ...item, stock } : item)
+        : [...products, { code, name, stock, fromNumber: nextNumber }],
+    };
     store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
   });
 }

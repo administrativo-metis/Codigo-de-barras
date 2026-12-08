@@ -1,6 +1,6 @@
 import { companyOptions, readCompanies } from './companies.js';
 import { inventorySales, readInventoryWorkbook, stockName } from './inventory-data.js';
-import { loadRecords, recordsKey, saveInventory } from './records.js';
+import { addInventoryStock, loadRecords, recordsKey, saveInventory } from './records.js';
 import { reportDate } from './reporting.js';
 
 const units = new Intl.NumberFormat('es-CO');
@@ -29,6 +29,9 @@ export function setupInventory() {
   const get = (id) => document.getElementById(id);
   const dialog = get('inventory-dialog');
   const company = get('inventory-company');
+  const entry = get('inventory-entry');
+  const entryForm = get('inventory-entry-form');
+  const entryFeedback = get('inventory-entry-feedback');
   const importer = get('inventory-import');
   const file = get('inventory-file');
   const preview = get('inventory-preview');
@@ -44,6 +47,18 @@ export function setupInventory() {
   let pending;
   let reading = 0;
   let saving = false;
+
+  function setSaving(value) {
+    saving = value;
+    company.disabled = importer.disabled = closeButton.disabled = value;
+    for (const control of entryForm.elements) control.disabled = value;
+  }
+
+  function resetEntry() {
+    entryForm.reset();
+    entryFeedback.textContent = '';
+    entry.open = false;
+  }
 
   function clearImport() {
     reading++;
@@ -79,13 +94,13 @@ export function setupInventory() {
     const total = outside.reduce((sum, item) => sum + item.sold, 0);
     get('inventory-outside-status').textContent = outside.length
       ? `${units.format(total)} ${total === 1 ? 'unidad vendida' : 'unidades vendidas'} fuera del inventario.`
-      : query ? 'No hay ventas fuera del inventario que coincidan con la búsqueda.' : 'No hay ventas fuera del inventario desde la carga.';
+      : query ? 'No hay ventas fuera del inventario que coincidan con la búsqueda.' : 'No hay ventas fuera del inventario en este periodo.';
   }
 
   function refresh() {
     report.hidden = true;
     reportData = null;
-    importer.hidden = !company.value;
+    entry.hidden = importer.hidden = !company.value;
     feedback.textContent = '';
     if (!company.value) {
       feedback.textContent = companies.length ? 'Selecciona la empresa para consultar o cargar su stock.'
@@ -97,13 +112,13 @@ export function setupInventory() {
       const records = loadRecords();
       const inventory = records.inventories?.[company.value];
       if (!inventory) {
-        feedback.textContent = 'Esta empresa aún no tiene stock cargado.';
+        feedback.textContent = 'Esta empresa aún no tiene stock registrado.';
         return;
       }
       reportData = inventorySales(inventory, records.invoices, company.value);
       const loaded = reportData.products.reduce((sum, item) => sum + item.stock, 0);
       const sold = reportData.products.reduce((sum, item) => sum + item.sold, 0);
-      get('inventory-date').textContent = `Base de stock cargada el ${reportDate(inventory.uploadedAt)}.`;
+      get('inventory-date').textContent = `Movimientos desde el ${reportDate(inventory.uploadedAt)}.`;
       get('inventory-loaded').textContent = units.format(loaded);
       get('inventory-sold').textContent = units.format(sold);
       get('inventory-available').textContent = units.format(loaded - sold);
@@ -116,6 +131,7 @@ export function setupInventory() {
 
   get('open-inventory').addEventListener('click', () => {
     clearImport();
+    resetEntry();
     search.value = '';
     const previous = company.value;
     try {
@@ -132,10 +148,34 @@ export function setupInventory() {
 
   company.addEventListener('change', () => {
     clearImport();
+    resetEntry();
     search.value = '';
     refresh();
   });
   search.addEventListener('input', renderTables);
+
+  entryForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (saving || !company.value) return;
+    const data = new FormData(entryForm);
+    setSaving(true);
+    entryFeedback.textContent = 'Guardando la entrada…';
+    try {
+      await addInventoryStock(company.value, {
+        name: data.get('name').trim(),
+        code: data.get('code').trim(),
+        quantity: Number(data.get('quantity')),
+      });
+      entryForm.reset();
+      search.value = '';
+      refresh();
+      entryFeedback.textContent = 'Unidades agregadas al stock.';
+    } catch (error) {
+      entryFeedback.textContent = error.name === 'InvalidStockEntry' ? error.message : 'No se pudo guardar la entrada.';
+    } finally {
+      setSaving(false);
+    }
+  });
 
   file.addEventListener('change', async () => {
     const selected = file.files[0];
@@ -169,8 +209,7 @@ export function setupInventory() {
   });
   save.addEventListener('click', async () => {
     if (!pending || saving) return;
-    saving = true;
-    company.disabled = importer.disabled = closeButton.disabled = true;
+    setSaving(true);
     feedback.textContent = 'Guardando el stock…';
     try {
       await saveInventory(pending.companyId, pending.products, pending.previousId);
@@ -183,8 +222,7 @@ export function setupInventory() {
       feedback.textContent = error.name === 'InventoryChanged' ? error.message
         : 'No se pudo guardar el inventario. Las existencias anteriores siguen disponibles.';
     } finally {
-      saving = false;
-      company.disabled = importer.disabled = closeButton.disabled = false;
+      setSaving(false);
     }
   });
 

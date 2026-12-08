@@ -121,7 +121,7 @@
             <input name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
           </label>
           <label>Origen<select name="origin">
-            <option value="stock">Stock o venta regular</option>
+            <option value="stock">Descontar de stock</option>
             <option value="catalog-order">Pedido para este cliente</option>
           </select></label>
         </div>
@@ -399,6 +399,20 @@
         <label>Empresa<select id="inventory-company"></select></label>
         <button class="button button-outline" id="inventory-template" type="button">Descargar plantilla</button>
       </div>
+      <details class="invoice-section" id="inventory-entry" hidden>
+        <summary>Agregar al stock</summary>
+        <form id="inventory-entry-form">
+          <div class="invoice-fields">
+            <label>Nombre del producto<input name="name" maxlength="200"></label>
+            <label>Código de barras (opcional)<input name="code" maxlength="80" autocomplete="off" spellcheck="false"></label>
+            <label>Unidades a ingresar<input name="quantity" type="number" step="1" min="1" inputmode="numeric" required></label>
+          </div>
+          <p class="dialog-feedback" id="inventory-entry-feedback" role="status"></p>
+          <div class="dialog-footer">
+            <button type="submit" class="button button-primary">Guardar entrada</button>
+          </div>
+        </form>
+      </details>
       <fieldset class="invoice-section" id="inventory-import" hidden>
         <legend>Cargar stock desde Excel</legend>
         <div class="invoice-fields">
@@ -415,17 +429,17 @@
       <p id="inventory-feedback" class="dialog-feedback" role="status"></p>
 
       <section id="inventory-report" hidden aria-labelledby="inventory-report-title">
-        <h3 id="inventory-report-title">Stock y ventas desde la carga</h3>
+        <h3 id="inventory-report-title">Stock y ventas</h3>
         <p id="inventory-date" class="dialog-feedback"></p>
         <dl class="account-totals" aria-label="Totales de inventario en unidades">
-          <div><dt>Stock cargado</dt><dd id="inventory-loaded">0</dd></div>
+          <div><dt>Unidades ingresadas</dt><dd id="inventory-loaded">0</dd></div>
           <div><dt>Vendidas de stock</dt><dd id="inventory-sold">0</dd></div>
           <div><dt>Stock disponible</dt><dd id="inventory-available">0</dd></div>
         </dl>
         <label class="inventory-search">Buscar producto o código<input type="search" id="inventory-search" autocomplete="off"></label>
         <div class="inventory-table-wrap">
           <table class="invoice-table" aria-label="Productos del inventario">
-            <thead><tr><th scope="col">Producto</th><th scope="col">Cargado</th><th scope="col">Vendido</th><th scope="col">Disponible</th></tr></thead>
+            <thead><tr><th scope="col">Producto</th><th scope="col">Ingresado</th><th scope="col">Vendido</th><th scope="col">Disponible</th></tr></thead>
             <tbody id="inventory-products"></tbody>
           </table>
         </div>

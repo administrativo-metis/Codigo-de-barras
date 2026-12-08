@@ -117,10 +117,10 @@ function fillProductList(container) {
     const extra = [product.brand, product.size].filter(Boolean).join(' · ');
     if (extra) details.append(` · ${extra}`);
     info.append(element('strong', 'product-name', name), details);
-    if (product.catalogOrderQuantity || product.stockCompanyId) {
+    if (product.catalogOrderQuantity || product.stockCompanyId || product.requireStock) {
       const origins = [];
       const fromStock = stockQuantity(product);
-      if (fromStock) origins.push(`${formatNumber.format(fromStock)} ${product.stockCompanyId ? 'de stock' : 'de venta regular'}`);
+      if (fromStock && (product.stockCompanyId || product.requireStock)) origins.push(`${formatNumber.format(fromStock)} de stock`);
       if (product.catalogOrderQuantity) origins.push(`${formatNumber.format(product.catalogOrderQuantity)} por encargo`);
       info.append(element('p', 'product-details', origins.join(' · ')));
     }
@@ -217,6 +217,20 @@ async function reviewCode(code) {
     reviewScan(existing);
     return;
   }
+  let stockItems = [];
+  try {
+    stockItems = Object.values(loadRecords().inventories ?? {}).flatMap((inventory) => (
+      inventory.products.filter((item) => sameCode(item.code, code))
+    ));
+  } catch {
+    updateStorageStatus(false);
+  }
+  const localItem = stockItems[0];
+  if (localItem && stockItems.every((item) => stockName(item.name) === stockName(localItem.name))) {
+    lookupFeedback.textContent = '';
+    reviewScan({ code, name: localItem.name, brand: '', size: '', notes: '' });
+    return;
+  }
   lookupBusy = true;
   get('lookup-button').disabled = true;
   cameraButton.disabled = true;
@@ -255,11 +269,13 @@ scanForm.addEventListener('submit', async (event) => {
   if (!Number.isInteger(quantity) || quantity < 1 || total > maxQuantity) return;
 
   const ordered = scanForm.elements.origin.value === 'catalog-order' ? quantity : 0;
+  const requireStock = ordered === 0;
   if (existing) {
     existing.quantity = total;
     existing.catalogOrderQuantity = (existing.catalogOrderQuantity ?? 0) + ordered;
+    if (requireStock) existing.requireStock = true;
   } else {
-    products.unshift({ ...scannedProduct, quantity, catalogOrderQuantity: ordered });
+    products.unshift({ ...scannedProduct, quantity, catalogOrderQuantity: ordered, requireStock });
   }
   const name = scannedProduct.name || scannedProduct.code;
   scannedProduct = null;

@@ -78,12 +78,15 @@ export function inventoryMatcher(products) {
   for (const item of products) {
     keys.set(inventoryKey(item), item);
     const key = stockName(item.name);
-    names.set(key, names.has(key) ? null : item);
+    if (!names.has(key)) names.set(key, []);
+    names.get(key).push(item);
   }
-  return (line) => {
-    if (keys.has(line.stockItemKey)) return keys.get(line.stockItemKey);
-    const sameName = names.get(stockName(line.name));
-    return line.code ? keys.get(inventoryKey(line)) ?? (sameName && !sameName.code ? sameName : null) : sameName;
+  return (line, sequence = Infinity) => {
+    const exact = keys.get(line.stockItemKey) ?? (line.code ? keys.get(inventoryKey(line)) : undefined);
+    if (exact && (exact.fromNumber ?? 0) <= sequence) return exact;
+    const matches = names.get(stockName(line.name))?.filter((item) => (item.fromNumber ?? 0) <= sequence);
+    const sameName = matches?.length === 1 ? matches[0] : null;
+    return sameName && (!line.code || !sameName.code) ? sameName : null;
   };
 }
 
@@ -93,9 +96,11 @@ export function inventorySales(inventory, invoices, companyId) {
 
   const outside = new Map();
   for (const invoice of invoices) {
-    if (companyIdFor(invoice) !== companyId || invoiceSequence(invoice) < inventory.fromNumber) continue;
+    if (companyIdFor(invoice) !== companyId) continue;
+    const sequence = invoiceSequence(invoice);
+    if (sequence < inventory.fromNumber) continue;
     for (const line of invoice.lines) {
-      const item = match(line);
+      const item = match(line, sequence);
       const fromStock = stockQuantity(line);
       const ordered = line.catalogOrderQuantity ?? 0;
       if (item) item.sold += fromStock;
