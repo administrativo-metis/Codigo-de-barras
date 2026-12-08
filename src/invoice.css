@@ -117,11 +117,23 @@
 #inventory-camera { margin: 14px 0 0; }
 #inventory-report h3 { margin: 16px 0 4px; font-size: 15px; }
 .inventory-search { display: grid; gap: 5px; margin-top: 12px; font-size: 13px; font-weight: 700; }
+.inventory-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: 10px; }
+.stock-group { margin-top: 14px; }
+.stock-group h4 { margin: 0 0 6px; font-size: 14px; }
+.stock-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.stock-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; overflow-wrap: anywhere; font-size: 14px; }
+.stock-card p { margin: 4px 0 0; }
+.stock-card-meta { color: var(--muted); font-size: 12px; }
+.stock-card-quantities { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 0; font-size: 12px; }
+.stock-card-quantities dt { color: var(--muted); }
+.stock-card-quantities dd { margin: 2px 0 0; font-weight: 700; }
 .inventory-table-wrap { overflow-x: auto; margin-top: 8px; }
 .inventory-table-wrap th:not(:first-child), .inventory-table-wrap td { text-align: right; }
 .inventory-table-wrap small { display: block; color: var(--muted); font-weight: 400; }
 .inventory-deficit { color: #a32e24; font-weight: 750; }
 @media (max-width: 490px) {
+  .inventory-filters { grid-template-columns: 1fr; }
+  .inventory-filters .company-selector { margin-top: 0; }
   .report-controls { grid-template-columns: 1fr; }
   .report-controls > .button { justify-self: start; }
 }

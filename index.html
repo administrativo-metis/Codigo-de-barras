@@ -213,7 +213,7 @@
           <legend>Stock inicial por Excel (opcional)</legend>
           <div class="invoice-fields">
             <label class="wide-field">Archivo de inventario
-              <span class="field-detail">Archivo .xlsx con Producto y Stock. El código de barras es opcional.</span>
+              <span class="field-detail">Carga única por empresa. Las cantidades se suman a las existencias registradas.</span>
               <input name="initialStock" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
             </label>
           </div>
@@ -421,6 +421,9 @@
               </div>
             </div>
             <label>Unidades a ingresar<input name="quantity" type="number" step="1" min="1" inputmode="numeric" required></label>
+            <label>Grupo<input name="group" maxlength="100"></label>
+            <label>Fecha de vencimiento <span class="field-detail">Se guarda una fecha por producto.</span><input name="expiration" type="date"></label>
+            <label class="wide-field">Descripción<textarea name="description" maxlength="500" rows="2"></textarea></label>
           </div>
           <p class="dialog-feedback" id="inventory-entry-feedback" role="status"></p>
           <div class="dialog-footer">
@@ -438,13 +441,11 @@
           <div><dt>Vendidas de stock</dt><dd id="inventory-sold">0</dd></div>
           <div><dt>Stock disponible</dt><dd id="inventory-available">0</dd></div>
         </dl>
-        <label class="inventory-search">Buscar producto o código<input type="search" id="inventory-search" autocomplete="off"></label>
-        <div class="inventory-table-wrap">
-          <table class="invoice-table" aria-label="Productos del inventario">
-            <thead><tr><th scope="col">Producto</th><th scope="col">Ingresado</th><th scope="col">Vendido</th><th scope="col">Disponible</th></tr></thead>
-            <tbody id="inventory-products"></tbody>
-          </table>
+        <div class="inventory-filters">
+          <label class="inventory-search">Buscar producto o código<input type="search" id="inventory-search" autocomplete="off"></label>
+          <div class="company-selector"><label>Grupo<select id="inventory-group"><option value="">Todos los grupos</option></select></label></div>
         </div>
+        <section id="inventory-products" aria-label="Productos del inventario"></section>
         <h3>Ventas fuera del inventario</h3>
         <p id="inventory-outside-status" class="dialog-feedback"></p>
         <div class="inventory-table-wrap" id="inventory-outside-table" hidden>

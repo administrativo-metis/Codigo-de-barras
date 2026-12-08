@@ -1,7 +1,7 @@
 import { companyIdFor, invoiceSequence, legacyCompanyId, readCompanies } from './companies.js';
 import { invoiceBalance, paymentMethods } from './payments.js';
 import { stockCompanies, stockQuantity } from './order-origin.js';
-import { inventoryKey, reserveStock, stockName } from './inventory-data.js';
+import { hasStockImport, inventoryExpiration, inventoryKey, reserveStock, stockName } from './inventory-data.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -147,30 +147,59 @@ export function saveCompany(settings, initialStock) {
     if (companies.some((company) => company.id !== settings.id && company.name.toLocaleLowerCase('es-CO') === name)) {
       throw Object.assign(new Error('Ya hay una empresa con esa razón social.'), { name: 'DuplicateCompany' });
     }
-    if (settings.id) {
-      if (!companies.some(({ id }) => id === settings.id)) throw new Error('La empresa ya no está disponible.');
-      if (initialStock) throw new Error('La carga inicial es exclusiva de una empresa nueva.');
-      store({ ...records, companies: companies.map((company) => company.id === settings.id ? settings : company) });
-      return;
+    if (settings.id && !companies.some(({ id }) => id === settings.id)) {
+      throw new Error('La empresa ya no está disponible.');
     }
 
-    const company = { ...settings, id: crypto.randomUUID() };
-    const updated = { ...records, companies: [...companies, company] };
+    const company = { ...settings, id: settings.id || crypto.randomUUID() };
+    const updated = { ...records, companies: settings.id
+      ? companies.map((entry) => entry.id === company.id ? company : entry) : [...companies, company] };
     if (initialStock?.length) {
+      const current = records.inventories?.[company.id];
+      if (hasStockImport(current)) {
+        throw Object.assign(new Error('Esta empresa ya tiene una carga de stock por Excel.'), { name: 'StockImportExists' });
+      }
+      const fromNumber = nextInvoiceNumber(records, company.id);
+      const now = new Date().toISOString();
+      const products = new Map((current?.products ?? []).map((item) => [inventoryKey(item), item]));
+      for (const item of initialStock) {
+        const key = inventoryKey(item);
+        const existing = products.get(key);
+        const stock = (existing?.stock ?? 0) + item.stock;
+        if (!Number.isSafeInteger(stock)) {
+          const error = new Error(`La cantidad de «${item.name}» supera el máximo de unidades que se puede registrar.`);
+          throw Object.assign(error, { name: 'InvalidStockEntry' });
+        }
+        products.set(key, existing ? updateStockItem(existing, item, stock) : { ...item, fromNumber });
+      }
       updated.inventories = {
         ...records.inventories,
-        [company.id]: { id: crypto.randomUUID(), products: initialStock, uploadedAt: new Date().toISOString(), fromNumber: 1 },
+        [company.id]: {
+          uploadedAt: now, fromNumber, ...current,
+          id: crypto.randomUUID(), initialImportAt: now, products: [...products.values()],
+        },
       };
     }
     store(updated);
   });
 }
 
-export function addInventoryStock(companyId, { code, name, quantity }) {
+function updateStockItem(existing, { group, description, expiration }, stock) {
+  return {
+    ...existing, stock,
+    group: group || existing.group || '',
+    description: description || existing.description || '',
+    expiration: expiration || existing.expiration || '',
+  };
+}
+
+export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration }) {
   return changeRecords((records) => {
     const invalid = (message) => Object.assign(new Error(message), { name: 'InvalidStockEntry' });
     if (!Number.isSafeInteger(quantity) || quantity < 1) throw invalid('Ingresa una cantidad entera mayor que cero.');
     if (!name && !code) throw invalid('Escribe el nombre o el código de barras del producto.');
+    const expirationDate = inventoryExpiration(expiration);
+    if (expirationDate === null) throw invalid('Ingresa una fecha de vencimiento válida.');
 
     const current = records.inventories?.[companyId];
     const products = current?.products ?? [];
@@ -189,8 +218,9 @@ export function addInventoryStock(companyId, { code, name, quantity }) {
       fromNumber: nextNumber,
       ...current,
       id: crypto.randomUUID(),
-      products: existing ? products.map((item) => item === existing ? { ...item, stock } : item)
-        : [...products, { code, name, stock, fromNumber: nextNumber }],
+      products: existing ? products.map((item) => item === existing
+        ? updateStockItem(item, { group, description, expiration: expirationDate }, stock) : item)
+        : [...products, { code, name, stock, group, description, expiration: expirationDate, fromNumber: nextNumber }],
     };
     store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
   });

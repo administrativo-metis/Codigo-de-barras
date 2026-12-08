@@ -5,6 +5,48 @@ import { reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
 
 const units = new Intl.NumberFormat('es-CO');
+const expiryDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' });
+const alphabetical = new Intl.Collator('es-CO', { sensitivity: 'base', numeric: true });
+
+function inventoryCard(item, companyName) {
+  const card = document.createElement('li');
+  card.className = 'stock-card';
+  const name = document.createElement('strong');
+  name.textContent = item.name;
+  const company = document.createElement('p');
+  company.className = 'stock-card-meta';
+  company.textContent = [companyName, item.code].filter(Boolean).join(' · ');
+  card.append(name, company);
+  if (item.description) {
+    const description = document.createElement('p');
+    description.textContent = item.description;
+    card.append(description);
+  }
+  if (item.expiration) {
+    const expiry = document.createElement('p');
+    expiry.className = 'stock-card-meta';
+    expiry.textContent = 'Vence el ';
+    const date = document.createElement('time');
+    date.dateTime = item.expiration;
+    date.textContent = expiryDate.format(new Date(`${item.expiration}T00:00:00Z`));
+    expiry.append(date);
+    card.append(expiry);
+  }
+  const quantities = document.createElement('dl');
+  quantities.className = 'stock-card-quantities';
+  for (const [label, count] of [['Ingresadas', item.stock], ['Vendidas', item.sold], ['Disponibles', item.stock - item.sold]]) {
+    const stat = document.createElement('div');
+    const term = document.createElement('dt');
+    const value = document.createElement('dd');
+    term.textContent = label;
+    value.textContent = units.format(count);
+    if (count < 0) value.className = 'inventory-deficit';
+    stat.append(term, value);
+    quantities.append(stat);
+  }
+  card.append(quantities);
+  return card;
+}
 
 function tableRow(product, values) {
   const row = document.createElement('tr');
@@ -35,10 +77,12 @@ export function setupInventory() {
   const entryFeedback = get('inventory-entry-feedback');
   const report = get('inventory-report');
   const search = get('inventory-search');
+  const groupFilter = get('inventory-group');
   const feedback = get('inventory-feedback');
   const closeButton = dialog.querySelector('[data-close]');
   let companies = [];
   let reportData;
+  let groups = [];
   let saving = false;
   const scanDialog = get('inventory-scan-dialog');
   const scanner = createCameraCapture({
@@ -76,22 +120,42 @@ export function setupInventory() {
     entry.open = false;
   }
 
-  function renderTables() {
+  function groupProducts(products) {
+    const grouped = new Map();
+    for (const item of products) {
+      const key = `group:${stockName(item.group)}`;
+      if (!grouped.has(key)) grouped.set(key, { key, label: item.group || 'Sin grupo', items: [] });
+      grouped.get(key).items.push(item);
+    }
+    return [...grouped.values()].sort((a, b) => alphabetical.compare(a.label, b.label));
+  }
+
+  function renderInventory() {
     if (!reportData) return;
     const query = stockName(search.value);
-    const matches = ({ name, code }) => !query || stockName(name).includes(query) || stockName(code).includes(query);
-
+    const matches = ({ name, code, group, description }) => [name, code, group, description]
+      .some((field) => stockName(field).includes(query));
+    const companyName = company.selectedOptions[0]?.textContent;
     const stockRows = document.createDocumentFragment();
-    for (const item of reportData.products.filter(matches)) {
-      stockRows.append(tableRow(item, [item.stock, item.sold, item.stock - item.sold]));
+    for (const { key, label, items } of groups) {
+      if (groupFilter.value && groupFilter.value !== key) continue;
+      const visible = items.filter(matches).sort((a, b) => alphabetical.compare(a.name, b.name));
+      if (!visible.length) continue;
+      const section = document.createElement('section');
+      section.className = 'stock-group';
+      const heading = document.createElement('h4');
+      heading.textContent = label;
+      const list = document.createElement('ul');
+      list.className = 'stock-list';
+      for (const item of visible) list.append(inventoryCard(item, companyName));
+      section.append(heading, list);
+      stockRows.append(section);
     }
     if (!stockRows.childNodes.length) {
-      const row = document.createElement('tr');
-      const text = document.createElement('td');
-      text.colSpan = 4;
+      const text = document.createElement('p');
+      text.className = 'dialog-feedback';
       text.textContent = 'Ningún producto del inventario coincide con la búsqueda.';
-      row.append(text);
-      stockRows.append(row);
+      stockRows.append(text);
     }
     get('inventory-products').replaceChildren(stockRows);
 
@@ -125,13 +189,17 @@ export function setupInventory() {
         return;
       }
       reportData = inventorySales(inventory, records.invoices, company.value);
+      groups = groupProducts(reportData.products);
+      const previousGroup = groupFilter.value;
+      groupFilter.replaceChildren(new Option('Todos los grupos', ''), ...groups.map(({ key, label }) => new Option(label, key)));
+      groupFilter.value = groups.some(({ key }) => key === previousGroup) ? previousGroup : '';
       const loaded = reportData.products.reduce((sum, item) => sum + item.stock, 0);
       const sold = reportData.products.reduce((sum, item) => sum + item.sold, 0);
       get('inventory-date').textContent = `Movimientos desde el ${reportDate(inventory.uploadedAt)}.`;
       get('inventory-loaded').textContent = units.format(loaded);
       get('inventory-sold').textContent = units.format(sold);
       get('inventory-available').textContent = units.format(loaded - sold);
-      renderTables();
+      renderInventory();
       report.hidden = false;
     } catch {
       feedback.textContent = 'No se pudo leer el inventario guardado en este navegador.';
@@ -141,6 +209,7 @@ export function setupInventory() {
   get('open-inventory').addEventListener('click', () => {
     resetEntry();
     search.value = '';
+    groupFilter.value = '';
     const previous = company.value;
     try {
       companies = readCompanies(loadRecords());
@@ -157,9 +226,11 @@ export function setupInventory() {
   company.addEventListener('change', () => {
     resetEntry();
     search.value = '';
+    groupFilter.value = '';
     refresh();
   });
-  search.addEventListener('input', renderTables);
+  search.addEventListener('input', renderInventory);
+  groupFilter.addEventListener('change', renderInventory);
 
   entryForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -172,9 +243,13 @@ export function setupInventory() {
         name: data.get('name').trim(),
         code: data.get('code').trim(),
         quantity: Number(data.get('quantity')),
+        group: data.get('group').trim(),
+        description: data.get('description').trim(),
+        expiration: data.get('expiration'),
       });
       entryForm.reset();
       search.value = '';
+      groupFilter.value = '';
       refresh();
       entryFeedback.textContent = 'Unidades agregadas al stock.';
     } catch (error) {

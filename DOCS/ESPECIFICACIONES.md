@@ -75,9 +75,9 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 
 ### Inventario y ventas por empresa
 
-1. Permitir una carga inicial opcional de existencias al crear la empresa desde **Menú → Empresas → Nueva empresa**. Usar la primera hoja del Excel `.xlsx` que contenga las columnas **Producto** y **Stock**. **Código de barras** es opcional. Ofrecer una plantilla y validar los datos antes de guardar la empresa.
+1. Permitir una carga inicial opcional de existencias en **Menú → Empresas**, al crear la empresa o al editarla mientras no haya cargado un Excel antes. Validar el archivo antes de guardar y sumar sus cantidades al inventario registrado, conservando las ventas previas. Ofrecer una plantilla con **Grupo**, **Nombre**, **Cantidad**, **Descripción**, **Fecha de vencimiento**, **Empresa** y **Código de barras**. Aceptar plantillas anteriores de **Producto** y **Stock**.
 2. Mostrar por producto el stock cargado, las unidades vendidas desde la carga y el stock disponible. Descontar ventas a partir de las facturas emitidas para esa empresa. Hacer coincidir primero por código. Si falta el código de una de las partes, usar un nombre coincidente y único en el inventario.
-3. Informar aparte las ventas sin una coincidencia en inventario. En **Inventario**, permitir seleccionar la empresa y filtrar por nombre o código. Mantener las entradas, el stock y las ventas por empresa en el navegador.
+3. Informar aparte las ventas sin una coincidencia en inventario. Mostrar una lista de productos por grupos con su empresa, descripción, vencimiento y cantidades. Permitir filtrar por empresa y grupo y buscar por nombre o código. Mantener las entradas, el stock y las ventas por empresa en el navegador.
 4. En **Inventario → Agregar al stock**, permitir crear productos o sumar unidades a productos existentes de la empresa seleccionada. Conservar los descuentos de las ventas previas y evitar que las ventas anteriores a la entrada de un producto nuevo le descuenten unidades.
 5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
 

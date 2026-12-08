@@ -3,15 +3,25 @@ import { barcodeKey } from './products.js';
 import { stockQuantity } from './order-origin.js';
 
 const codeHeaders = ['codigo de barras', 'codigo', 'ean', 'upc'];
-const nameHeaders = ['producto', 'nombre', 'nombre producto', 'nombre del producto', 'descripcion'];
+const nameHeaders = ['producto', 'nombre', 'nombre producto', 'nombre del producto'];
 const stockHeaders = ['stock', 'stock inicial', 'stock disponible', 'stock actual', 'existencias', 'existencia', 'cantidad', 'cantidad disponible', 'unidades'];
+
+export const inventoryColumns = [
+  { title: 'Grupo', width: 22 },
+  { title: 'Nombre', width: 32 },
+  { title: 'Cantidad', width: 13 },
+  { title: 'Descripción', width: 37 },
+  { title: 'Fecha de vencimiento', width: 24 },
+  { title: 'Empresa', width: 32 },
+  { title: 'Código de barras', width: 24 },
+];
 
 export function stockName(value) {
   return String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es-CO')
     .trim().replace(/\s+/g, ' ');
 }
 
-export async function readInventoryWorkbook(file) {
+export async function readInventoryWorkbook(file, companyName) {
   const { default: readXlsxFile } = await import('read-excel-file/browser');
   let sheets;
   try {
@@ -23,30 +33,58 @@ export async function readInventoryWorkbook(file) {
   for (const { sheet, data } of sheets) {
     for (const [index, row] of data.entries()) {
       const headers = row.map(stockName);
-      const name = headers.findIndex((column) => nameHeaders.includes(column));
+      let name = headers.findIndex((column) => nameHeaders.includes(column));
+      const description = headers.indexOf('descripcion');
+      const group = headers.findIndex((column) => ['grupo', 'categoria'].includes(column));
+      const expiration = headers.findIndex((column) => ['fecha de vencimiento', 'fecha vencimiento', 'vencimiento'].includes(column));
+      const company = headers.indexOf('empresa');
+      if (name === -1 && group === -1 && expiration === -1 && company === -1) name = description;
       const stock = headers.findIndex((column) => stockHeaders.includes(column));
       if (name === -1 || stock === -1) continue;
 
       const code = headers.findIndex((column) => codeHeaders.includes(column));
-      const products = stockRows(data, index + 1, { name, stock, code });
+      const products = stockRows(data, index + 1, { name, stock, code, group, description, expiration, company }, companyName);
       return { sheet, products };
     }
   }
-  throw new Error('No encontramos las columnas Producto y Stock. Puedes usar la plantilla.');
+  throw new Error('No encontramos las columnas Nombre y Cantidad. Puedes usar la plantilla.');
 }
 
-function stockRows(data, start, columns) {
+export function inventoryExpiration(value) {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.valueOf())) return null;
+    value = value.toISOString().slice(0, 10);
+  }
+  const text = String(value ?? '').trim();
+  if (!text) return '';
+  const parts = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  const iso = parts ? `${parts[3]}-${parts[2].padStart(2, '0')}-${parts[1].padStart(2, '0')}` : text;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || iso.startsWith('0000')) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== iso ? null : iso;
+}
+
+function stockRows(data, start, columns, companyName) {
   const products = [];
   const codes = new Set();
   const withoutCode = new Set();
   for (let index = start; index < data.length; index++) {
     const row = data[index];
     const [rawName, rawStock, rawCode] = [row[columns.name], row[columns.stock], row[columns.code]];
-    const [name, quantity, code] = [rawName, rawStock, rawCode].map((value) => String(value ?? '').trim());
-    if (!name && !quantity && !code) continue;
+    const [name, quantity, code, group, description, company] = [
+      rawName, rawStock, rawCode, row[columns.group],
+      columns.description === columns.name ? '' : row[columns.description], row[columns.company],
+    ].map((value) => String(value ?? '').trim());
+    const rawExpiration = row[columns.expiration];
+    if (!name && !quantity && !code && !group && !description && !company && rawExpiration == null) continue;
 
     const rowLabel = `Fila ${index + 1}`;
     if (typeof rawName !== 'string' || !name) throw new Error(`${rowLabel}: escribe el nombre del producto.`);
+    if (company && stockName(company) !== stockName(companyName)) {
+      throw new Error(`${rowLabel}: la empresa debe coincidir con «${companyName}».`);
+    }
+    const expiration = inventoryExpiration(rawExpiration);
+    if (expiration === null) throw new Error(`${rowLabel}: ingresa una fecha de vencimiento válida (DD/MM/AAAA).`);
     const stock = Number(quantity);
     if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(stock)) {
       throw new Error(`${rowLabel}: el stock debe ser un número entero mayor o igual a cero.`);
@@ -62,10 +100,15 @@ function stockRows(data, start, columns) {
       throw new Error(`${rowLabel}: el ${code ? 'código de barras' : 'nombre del producto sin código'} está repetido.`);
     }
     keys.add(key);
-    products.push({ code, name, stock });
+    products.push({ code, name, stock, group, description, expiration });
   }
   if (!products.length) throw new Error('El archivo tiene encabezados, pero no contiene productos.');
   return products;
+}
+
+export function hasStockImport(inventory) {
+  // Earlier Excel imports had a start number for the inventory, while manual entries had one per product.
+  return Boolean(inventory?.initialImportAt || inventory?.products.some((item) => item.fromNumber == null));
 }
 
 export function inventoryKey({ code, name }) {

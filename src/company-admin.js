@@ -1,5 +1,5 @@
 import { companyOptions, httpsLink, readCompanies } from './companies.js';
-import { readInventoryWorkbook } from './inventory-data.js';
+import { hasStockImport, inventoryColumns, readInventoryWorkbook } from './inventory-data.js';
 import { loadRecords, saveCompany } from './records.js';
 
 const companyFields = ['name', 'phone', 'payment', 'instagram', 'facebook', 'whatsapp', 'survey', 'slogan'];
@@ -60,7 +60,7 @@ export function setupCompanyAdmin(stopCamera) {
     picker.value = draft.id;
     fileInput.disabled = removeLogo.disabled = saveButton.disabled = false;
     fields.hidden = saveButton.hidden = false;
-    initialStock.hidden = Boolean(draft.id);
+    initialStock.hidden = Boolean(draft.id && hasStockImport(loadRecords().inventories?.[draft.id]));
     feedback.textContent = '';
     showLogo(draft.logo);
   }
@@ -122,8 +122,8 @@ export function setupCompanyAdmin(stopCamera) {
     template.disabled = true;
     try {
       const { default: writeXlsxFile } = await import('write-excel-file/browser');
-      await writeXlsxFile([['Código de barras', 'Producto', 'Stock']], {
-        sheet: 'Inventario', columns: [{ width: 23 }, { width: 38 }, { width: 14 }], stickyRowsCount: 1,
+      await writeXlsxFile([inventoryColumns.map(({ title }) => title)], {
+        sheet: 'Inventario', columns: inventoryColumns.map(({ width }) => ({ width })), stickyRowsCount: 1,
       }).toFile('plantilla-inventario.xlsx');
     } catch {
       feedback.textContent = 'No se pudo descargar la plantilla. Inténtalo de nuevo.';
@@ -151,7 +151,7 @@ export function setupCompanyAdmin(stopCamera) {
         return;
       }
     }
-    const file = !draft.id ? stockInput.files[0] : undefined;
+    const file = initialStock.hidden ? undefined : stockInput.files[0];
     saving = picker.disabled = newButton.disabled = saveButton.disabled = true;
     stockInput.disabled = fileInput.disabled = removeLogo.disabled = true;
     for (const button of closeButtons) button.disabled = true;
@@ -160,7 +160,7 @@ export function setupCompanyAdmin(stopCamera) {
       if (file) {
         feedback.textContent = 'Revisando el Excel de stock inicial…';
         try {
-          ({ products } = await readInventoryWorkbook(file));
+          ({ products } = await readInventoryWorkbook(file, values.name));
         } catch (error) {
           feedback.textContent = error.message;
           return;
@@ -169,7 +169,8 @@ export function setupCompanyAdmin(stopCamera) {
       await saveCompany({ ...values, ...draft }, products);
       dialog.close();
     } catch (error) {
-      feedback.textContent = error.name === 'DuplicateCompany' ? error.message
+      if (error.name === 'StockImportExists') initialStock.hidden = true;
+      feedback.textContent = ['DuplicateCompany', 'StockImportExists', 'InvalidStockEntry'].includes(error.name) ? error.message
         : 'El navegador no pudo guardar la empresa. Revisa el almacenamiento local.';
     } finally {
       saving = newButton.disabled = saveButton.disabled = false;
