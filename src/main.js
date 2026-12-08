@@ -9,6 +9,7 @@ import { setupCustomerDirectory } from './customer-directory.js';
 import { setupAccounts } from './accounts.js';
 import { setupInventory } from './inventory.js';
 import { createCameraCapture } from './camera-capture.js';
+import { setupScanProductCreation } from './scan-product-creation.js';
 import { inventoryKey, stockName } from './inventory-data.js';
 import { stockQuantity } from './order-origin.js';
 import { setupStockPicker } from './stock-picker.js';
@@ -185,6 +186,17 @@ function registeredProduct(code) {
   return products.find((product) => sameCode(product.code, code));
 }
 
+const prepareScanCreation = setupScanProductCreation({
+  dialog: scanDialog,
+  saleForm: scanForm,
+  onCreated({ name }) {
+    scannedProduct = { ...scannedProduct, name };
+    get('scan-name').textContent = name;
+    get('scan-details').textContent = 'Producto creado en el inventario.';
+    prepareScanCreation(scannedProduct);
+  },
+});
+
 function reviewScan(product) {
   scannedProduct = product;
   const existing = registeredProduct(product.code);
@@ -196,14 +208,15 @@ function reviewScan(product) {
     get(`scan-${field}-row`).hidden = !product[field];
   }
   get('scan-details').textContent = product.name ? '' : product.source === 'unavailable'
-    ? 'El catálogo no respondió. Si agregas el código, podrás completar los datos en Productos registrados.'
-    : 'Puedes agregar el código y completar los datos en Productos registrados.';
+    ? 'El catálogo no respondió. Puedes completar los datos en Productos registrados.'
+    : 'Si agregas el código a esta venta, puedes completar sus datos en Productos registrados.';
   get('scan-limit').textContent = remaining <= 0 ? 'Este producto alcanzó la cantidad máxima permitida.' : '';
   scanQuantity.value = '1';
   scanForm.elements.origin.value = 'stock';
   scanQuantity.max = remaining;
   scanQuantity.disabled = remaining <= 0;
   get('scan-add').disabled = remaining <= 0;
+  prepareScanCreation(product);
   scanDialog.showModal();
 }
 
@@ -259,7 +272,7 @@ get('lookup-form').addEventListener('submit', (event) => {
 
 scanForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!scannedProduct || savingProducts) return;
+  if (!scannedProduct || savingProducts || scanForm.hidden) return;
 
   const quantity = scanQuantity.valueAsNumber;
   const existing = registeredProduct(scannedProduct.code);
@@ -270,6 +283,7 @@ scanForm.addEventListener('submit', async (event) => {
   const requireStock = ordered === 0;
   if (existing) {
     existing.quantity = total;
+    if (!existing.name) existing.name = scannedProduct.name;
     existing.catalogOrderQuantity = (existing.catalogOrderQuantity ?? 0) + ordered;
     if (requireStock) existing.requireStock = true;
   } else {
@@ -284,8 +298,8 @@ scanForm.addEventListener('submit', async (event) => {
   lookupFeedback.textContent = `${name} · ${units}.`;
 });
 
-scanDialog.addEventListener('cancel', () => {
-  scannedProduct = null;
+scanDialog.addEventListener('close', () => {
+  if (!scanDialog.open) scannedProduct = null;
 });
 
 get('scan-next').addEventListener('click', () => {

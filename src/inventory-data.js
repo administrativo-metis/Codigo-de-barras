@@ -21,6 +21,17 @@ export function stockName(value) {
     .trim().replace(/\s+/g, ' ');
 }
 
+export function readStockEntry(form) {
+  const data = new FormData(form);
+  return {
+    name: data.get('name').trim(),
+    quantity: Number(data.get('quantity')),
+    group: data.get('group').trim(),
+    description: data.get('description').trim(),
+    expiration: data.get('expiration'),
+  };
+}
+
 export async function readInventoryWorkbook(file, companyName) {
   const { default: readXlsxFile } = await import('read-excel-file/browser');
   let sheets;

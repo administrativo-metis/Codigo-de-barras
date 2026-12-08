@@ -105,17 +105,39 @@
     </dialog>
 
     <dialog id="scan-dialog" class="dialog editor-dialog" aria-labelledby="scan-title">
-      <form id="scan-form">
+      <div class="dialog-heading">
         <h2 id="scan-title" tabindex="-1" autofocus>Revisar producto</h2>
-        <div class="scan-summary">
-          <p id="scan-name" class="scan-name"></p>
-          <dl>
-            <div><dt>Código de barras</dt><dd id="scan-code" class="product-code"></dd></div>
-            <div id="scan-brand-row"><dt>Marca</dt><dd id="scan-brand"></dd></div>
-            <div id="scan-size-row"><dt>Presentación</dt><dd id="scan-size"></dd></div>
-          </dl>
-          <p id="scan-details" class="dialog-feedback"></p>
+        <button class="icon-button" id="close-scan" type="button" data-close aria-label="Cerrar revisión de producto"><i data-lucide="x" aria-hidden="true"></i></button>
+      </div>
+      <div class="scan-summary">
+        <p id="scan-name" class="scan-name"></p>
+        <dl>
+          <div><dt>Código de barras</dt><dd id="scan-code" class="product-code"></dd></div>
+          <div id="scan-brand-row"><dt>Marca</dt><dd id="scan-brand"></dd></div>
+          <div id="scan-size-row"><dt>Presentación</dt><dd id="scan-size"></dd></div>
+        </dl>
+        <p id="scan-details" class="dialog-feedback" role="status"></p>
+      </div>
+      <button class="button button-outline" id="create-scan-product" type="button" aria-expanded="false" aria-controls="scan-product-form" hidden><i data-lucide="plus" aria-hidden="true"></i> Crear producto</button>
+      <form id="scan-product-form" hidden>
+        <div class="company-selector">
+          <label>Empresa<select name="company" required></select></label>
         </div>
+        <div class="invoice-fields">
+          <label class="wide-field">Nombre del producto<input name="name" maxlength="200" required></label>
+          <label class="wide-field">Código de barras<input name="code" readonly></label>
+          <label>Grupo<input name="group" maxlength="100"></label>
+          <label>Cantidad inicial<input name="quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label>
+          <label>Fecha de vencimiento<input name="expiration" type="date"></label>
+          <label class="wide-field">Descripción<textarea name="description" maxlength="500" rows="2"></textarea></label>
+        </div>
+        <p id="scan-product-feedback" role="status" class="dialog-feedback"></p>
+        <div class="dialog-footer">
+          <button class="button button-outline" id="cancel-scan-product" type="button">Volver</button>
+          <button class="button button-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+      <form id="scan-form">
         <div class="scan-fields">
           <label class="scan-quantity">Cantidad a agregar
             <input name="quantity" type="number" min="1" step="1" inputmode="numeric" required>

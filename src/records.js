@@ -193,10 +193,15 @@ function updateStockItem(existing, { group, description, expiration }, stock) {
   };
 }
 
-export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration }) {
+export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration }, { createOnly = false } = {}) {
   return changeRecords((records) => {
     const invalid = (message) => Object.assign(new Error(message), { name: 'InvalidStockEntry' });
-    if (!Number.isSafeInteger(quantity) || quantity < 1) throw invalid('Ingresa una cantidad entera mayor que cero.');
+    if (!Number.isSafeInteger(quantity) || quantity < (createOnly ? 0 : 1)) {
+      throw invalid(createOnly ? 'Ingresa una cantidad entera de cero o más.' : 'Ingresa una cantidad entera mayor que cero.');
+    }
+    if (createOnly && !readCompanies(records).some(({ id }) => id === companyId)) {
+      throw invalid('Selecciona una empresa vigente.');
+    }
     if (!name && !code) throw invalid('Escribe el nombre o el código de barras del producto.');
     const expirationDate = inventoryExpiration(expiration);
     if (expirationDate === null) throw invalid('Ingresa una fecha de vencimiento válida.');
@@ -208,6 +213,7 @@ export function addInventoryStock(companyId, { code, name, quantity, group, desc
       : products.filter((item) => stockName(item.name) === stockName(name));
     if (matches.length > 1) throw invalid('Hay varios productos con ese nombre. Usa el código de barras.');
     const [existing] = matches;
+    if (createOnly && existing) throw invalid('Este código ya existe en el inventario de la empresa.');
     if (!existing && !name) throw invalid('Escribe un nombre para registrar este producto nuevo.');
 
     const stock = (existing?.stock ?? 0) + quantity;

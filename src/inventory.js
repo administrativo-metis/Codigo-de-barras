@@ -1,5 +1,5 @@
 import { companyOptions, readCompanies } from './companies.js';
-import { inventorySales, stockName } from './inventory-data.js';
+import { inventorySales, readStockEntry, stockName } from './inventory-data.js';
 import { addInventoryStock, loadRecords, recordsKey } from './records.js';
 import { reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
@@ -235,18 +235,11 @@ export function setupInventory() {
   entryForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (saving || !company.value) return;
-    const data = new FormData(entryForm);
+    const product = { ...readStockEntry(entryForm), code: entryForm.elements.code.value.trim() };
     setSaving(true);
     entryFeedback.textContent = 'Guardando la entrada…';
     try {
-      await addInventoryStock(company.value, {
-        name: data.get('name').trim(),
-        code: data.get('code').trim(),
-        quantity: Number(data.get('quantity')),
-        group: data.get('group').trim(),
-        description: data.get('description').trim(),
-        expiration: data.get('expiration'),
-      });
+      await addInventoryStock(company.value, product);
       entryForm.reset();
       search.value = '';
       groupFilter.value = '';

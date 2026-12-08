@@ -80,6 +80,7 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 3. Informar aparte las ventas sin una coincidencia en inventario. Mostrar una lista de productos por grupos con su empresa, descripción, vencimiento y cantidades. Permitir filtrar por empresa y grupo y buscar por nombre o código. Mantener las entradas, el stock y las ventas por empresa en el navegador.
 4. En **Inventario → Agregar al stock**, permitir crear productos o sumar unidades a productos existentes de la empresa seleccionada. Conservar los descuentos de las ventas previas y evitar que las ventas anteriores a la entrada de un producto nuevo le descuenten unidades.
 5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
+6. En **Revisar producto**, ofrecer **Crear producto** cuando el código sea nuevo para alguna empresa. Desplegar los campos de empresa, nombre, código leído, grupo, cantidad inicial, descripción y vencimiento. Guardar en inventario y mantener la revisión disponible para decidir si se agrega a la venta. Incluir una **X** para volver a la pantalla principal.
 
 ### Ventas por catálogo
 
