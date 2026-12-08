@@ -67,4 +67,6 @@ Desde **Inventario**, selecciona la empresa, consulta la lista por grupos y usa 
 
 Registra el **Precio de compra** en pesos por unidad desde la ficha del producto, al ingresar stock o en la plantilla de stock inicial. El precio se usa en las cuentas internas y se mantiene fuera de la factura, del perfil del cliente y de los Excel de reportes.
 
-Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.
+Registra el **Origen** de las existencias en la ficha, al agregar stock o en el Excel inicial. Es un dato interno.
+
+Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. Los pedidos se registran para la factura y aparecen con el origen **Pedido para este cliente** en **Ventas fuera del inventario**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.

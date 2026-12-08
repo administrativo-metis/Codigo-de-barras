@@ -128,7 +128,8 @@
 .stock-card-quantities { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 0; font-size: 12px; }
 .stock-card-quantities dt { color: var(--muted); }
 .stock-card-quantities dd { margin: 2px 0 0; font-weight: 700; }
-.stock-card-price { margin-top: 8px; min-height: 35px; font-size: 12px; }
+.stock-card-edit { margin-top: 8px; min-height: 35px; font-size: 12px; }
+#inventory-outside-table :is(th, td):last-child { text-align: left; }
 .inventory-table-wrap { overflow-x: auto; margin-top: 8px; }
 .inventory-table-wrap th:not(:first-child), .inventory-table-wrap td { text-align: right; }
 .inventory-table-wrap small { display: block; color: var(--muted); font-weight: 400; }

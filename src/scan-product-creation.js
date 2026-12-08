@@ -11,13 +11,20 @@ export function setupScanProductCreation({ dialog, saleForm, onCreated }) {
   const feedback = form.querySelector('#scan-product-feedback');
   const company = form.elements.company;
   const name = form.elements.name;
+  const origin = saleForm.elements.origin;
   const submit = form.querySelector('button[type=submit]');
   let saving = false;
+  let canCreateProduct = false;
 
   function expand(open) {
     form.hidden = !open;
     saleForm.hidden = open;
     toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function updateCreationButton() {
+    toggle.hidden = !canCreateProduct || origin.value === 'catalog-order';
+    if (toggle.hidden) expand(false);
   }
 
   function prepare(product) {
@@ -32,19 +39,21 @@ export function setupScanProductCreation({ dialog, saleForm, onCreated }) {
       const available = companies.filter(({ id }) => !records.inventories?.[id]?.products.some((item) => sameCode(item.code, code)));
       companyOptions(company, available);
       if (available.length === 1) company.value = available[0].id;
-      toggle.hidden = companies.length > 0 && available.length === 0;
+      canCreateProduct = companies.length === 0 || available.length > 0;
       feedback.textContent = companies.length ? '' : 'Crea una empresa en el menú Empresas para guardar este producto.';
       submit.disabled = available.length === 0;
     } catch {
       companyOptions(company, []);
-      toggle.hidden = false;
+      canCreateProduct = true;
       feedback.textContent = 'No se pudieron consultar las empresas guardadas.';
       submit.disabled = true;
     }
+    updateCreationButton();
   }
 
+  origin.addEventListener('change', updateCreationButton);
   toggle.addEventListener('click', () => {
-    if (saving) return;
+    if (saving || toggle.hidden) return;
     expand(form.hidden);
     if (!form.hidden) (company.value ? name : company).focus();
   });
@@ -61,7 +70,7 @@ export function setupScanProductCreation({ dialog, saleForm, onCreated }) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const code = form.elements.code.value;
-    if (!code || saving || submit.disabled) return;
+    if (!code || saving || submit.disabled || origin.value === 'catalog-order') return;
     const entry = { ...readStockEntry(form), code };
     const companyId = company.value;
     saving = toggle.disabled = close.disabled = true;

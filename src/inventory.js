@@ -1,6 +1,6 @@
 import { companyOptions, readCompanies } from './companies.js';
 import { inventoryKey, inventorySales, readStockEntry, stockName } from './inventory-data.js';
-import { addInventoryStock, loadRecords, recordsKey, updateInventoryPurchasePrice } from './records.js';
+import { addInventoryStock, loadRecords, recordsKey, updateInventoryDetails } from './records.js';
 import { formatMoney, reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
 
@@ -8,7 +8,7 @@ const units = new Intl.NumberFormat('es-CO');
 const expiryDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' });
 const alphabetical = new Intl.Collator('es-CO', { sensitivity: 'base', numeric: true });
 
-function inventoryCard(item, companyName, editPrice) {
+function inventoryCard(item, companyName, editDetails) {
   const card = document.createElement('li');
   card.className = 'stock-card';
   const name = document.createElement('strong');
@@ -45,13 +45,22 @@ function inventoryCard(item, companyName, editPrice) {
     quantities.append(stat);
   }
   card.append(quantities);
-  const price = document.createElement('button');
-  price.className = 'button button-outline stock-card-price';
-  price.type = 'button';
-  price.textContent = item.purchasePrice == null ? 'Registrar precio de compra' : `Precio de compra · ${formatMoney(item.purchasePrice)}`;
-  price.setAttribute('aria-label', `Editar precio de compra de ${item.name}`);
-  price.addEventListener('click', () => editPrice(item));
-  card.append(price);
+  for (const text of [
+    item.purchasePrice == null ? '' : `Precio de compra · ${formatMoney(item.purchasePrice)}`,
+    item.origin ? `Origen · ${item.origin}` : '',
+  ].filter(Boolean)) {
+    const detail = document.createElement('p');
+    detail.className = 'stock-card-meta';
+    detail.textContent = text;
+    card.append(detail);
+  }
+  const edit = document.createElement('button');
+  edit.className = 'button button-outline stock-card-edit';
+  edit.type = 'button';
+  edit.textContent = 'Editar datos internos';
+  edit.setAttribute('aria-label', `Editar datos internos de ${item.name}`);
+  edit.addEventListener('click', () => editDetails(item));
+  card.append(edit);
   return card;
 }
 
@@ -68,7 +77,7 @@ function tableRow(product, values) {
   row.append(title);
   for (const value of values) {
     const cell = document.createElement('td');
-    cell.textContent = units.format(value);
+    cell.textContent = typeof value === 'number' ? units.format(value) : value;
     if (value < 0) cell.className = 'inventory-deficit';
     row.append(cell);
   }
@@ -91,12 +100,11 @@ export function setupInventory() {
   let reportData;
   let groups = [];
   let saving = false;
-  const priceDialog = get('inventory-price-dialog');
-  const priceForm = get('inventory-price-form');
-  const priceField = priceForm.elements.purchasePrice;
-  const priceFeedback = get('inventory-price-feedback');
-  let priceReference;
-  let savingPrice = false;
+  const detailsDialog = get('inventory-details-dialog');
+  const detailsForm = get('inventory-details-form');
+  const detailsFeedback = get('inventory-details-feedback');
+  let detailsReference;
+  let savingDetails = false;
   const scanDialog = get('inventory-scan-dialog');
   const scanner = createCameraCapture({
     preview: get('inventory-camera'),
@@ -119,36 +127,46 @@ export function setupInventory() {
   });
   dialog.addEventListener('close', () => {
     if (scanDialog.open) scanDialog.close();
-    if (priceDialog.open) priceDialog.close();
+    if (detailsDialog.open) detailsDialog.close();
   });
 
-  function editPrice(item) {
-    priceReference = { companyId: company.value, key: inventoryKey(item) };
-    get('inventory-price-product').textContent = item.name;
-    priceField.value = item.purchasePrice ?? '';
-    priceFeedback.textContent = '';
-    priceDialog.showModal();
+  function editDetails(item) {
+    const values = { purchasePrice: String(item.purchasePrice ?? ''), origin: item.origin ?? '' };
+    detailsReference = { companyId: company.value, key: inventoryKey(item), values };
+    get('inventory-details-product').textContent = item.name;
+    for (const [field, value] of Object.entries(values)) detailsForm.elements[field].value = value;
+    detailsFeedback.textContent = '';
+    detailsDialog.showModal();
   }
 
-  priceDialog.addEventListener('cancel', (event) => {
-    if (savingPrice) event.preventDefault();
+  detailsDialog.addEventListener('cancel', (event) => {
+    if (savingDetails) event.preventDefault();
   });
 
-  priceForm.addEventListener('submit', async (event) => {
+  detailsForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (savingPrice) return;
-    const value = priceField.value;
-    savingPrice = true;
-    for (const control of priceForm.elements) control.disabled = true;
+    if (savingDetails) return;
+    const { companyId, key, values } = detailsReference;
+    const changes = {};
+    for (const [field, previous] of Object.entries(values)) {
+      const value = detailsForm.elements[field].value.trim();
+      if (value !== previous) changes[field] = value;
+    }
+    if (!Object.keys(changes).length) {
+      detailsDialog.close();
+      return;
+    }
+    savingDetails = true;
+    for (const control of detailsForm.elements) control.disabled = true;
     try {
-      await updateInventoryPurchasePrice(priceReference.companyId, priceReference.key, value);
-      priceDialog.close();
+      await updateInventoryDetails(companyId, key, changes);
+      detailsDialog.close();
       refresh();
     } catch (error) {
-      priceFeedback.textContent = error.name === 'InvalidStockEntry' ? error.message : 'No se pudo guardar el precio.';
+      detailsFeedback.textContent = error.name === 'InvalidStockEntry' ? error.message : 'No se pudieron guardar los datos.';
     } finally {
-      for (const control of priceForm.elements) control.disabled = false;
-      savingPrice = false;
+      for (const control of detailsForm.elements) control.disabled = false;
+      savingDetails = false;
     }
   });
 
@@ -177,7 +195,7 @@ export function setupInventory() {
   function renderInventory() {
     if (!reportData) return;
     const query = stockName(search.value);
-    const matches = ({ name, code, group, description }) => [name, code, group, description]
+    const matches = ({ name, code, group, description, origin }) => [name, code, group, description, origin]
       .some((field) => stockName(field).includes(query));
     const companyName = company.selectedOptions[0]?.textContent;
     const stockRows = document.createDocumentFragment();
@@ -191,27 +209,34 @@ export function setupInventory() {
       heading.textContent = label;
       const list = document.createElement('ul');
       list.className = 'stock-list';
-      for (const item of visible) list.append(inventoryCard(item, companyName, editPrice));
+      for (const item of visible) list.append(inventoryCard(item, companyName, editDetails));
       section.append(heading, list);
       stockRows.append(section);
     }
     if (!stockRows.childNodes.length) {
       const text = document.createElement('p');
       text.className = 'dialog-feedback';
-      text.textContent = 'Ningún producto del inventario coincide con la búsqueda.';
+      text.textContent = reportData.products.length ? 'Ningún producto del inventario coincide con la búsqueda.'
+        : 'Esta empresa aún no tiene productos en stock.';
       stockRows.append(text);
     }
     get('inventory-products').replaceChildren(stockRows);
 
-    const outside = reportData.outside.filter(matches);
+    const outside = reportData.outside.map((item) => ({
+      ...item,
+      origin: [
+        item.ordered > 0 && 'Pedido para este cliente',
+        item.sold > item.ordered && 'Venta sin coincidencia en stock',
+      ].filter(Boolean).join(' · '),
+    })).filter(matches);
     const outsideRows = document.createDocumentFragment();
-    for (const item of outside) outsideRows.append(tableRow(item, [item.sold, item.ordered]));
+    for (const item of outside) outsideRows.append(tableRow(item, [item.sold, item.ordered, item.origin]));
     get('inventory-outside').replaceChildren(outsideRows);
     get('inventory-outside-table').hidden = !outside.length;
     const total = outside.reduce((sum, item) => sum + item.sold, 0);
     get('inventory-outside-status').textContent = outside.length
       ? `${units.format(total)} ${total === 1 ? 'unidad vendida' : 'unidades vendidas'} fuera del inventario.`
-      : query ? 'No hay ventas fuera del inventario que coincidan con la búsqueda.' : 'No hay ventas fuera del inventario en este periodo.';
+      : query ? 'No hay ventas fuera del inventario que coincidan con la búsqueda.' : 'No hay ventas fuera del inventario registradas.';
   }
 
   function refresh() {
@@ -228,18 +253,14 @@ export function setupInventory() {
     try {
       const records = loadRecords();
       const inventory = records.inventories?.[company.value];
-      if (!inventory) {
-        feedback.textContent = 'Esta empresa aún no tiene stock registrado.';
-        return;
-      }
-      reportData = inventorySales(inventory, records.invoices, company.value);
+      reportData = inventorySales(inventory ?? { products: [], fromNumber: 1 }, records.invoices, company.value);
       groups = groupProducts(reportData.products);
       const previousGroup = groupFilter.value;
       groupFilter.replaceChildren(new Option('Todos los grupos', ''), ...groups.map(({ key, label }) => new Option(label, key)));
       groupFilter.value = groups.some(({ key }) => key === previousGroup) ? previousGroup : '';
       const loaded = reportData.products.reduce((sum, item) => sum + item.stock, 0);
       const sold = reportData.products.reduce((sum, item) => sum + item.sold, 0);
-      get('inventory-date').textContent = `Movimientos desde el ${reportDate(inventory.uploadedAt)}.`;
+      get('inventory-date').textContent = inventory ? `Movimientos de stock desde el ${reportDate(inventory.uploadedAt)}.` : '';
       get('inventory-loaded').textContent = units.format(loaded);
       get('inventory-sold').textContent = units.format(sold);
       get('inventory-available').textContent = units.format(loaded - sold);

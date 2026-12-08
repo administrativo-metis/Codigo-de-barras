@@ -83,9 +83,11 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
 6. En **Revisar producto**, ofrecer **Crear producto** cuando el código sea nuevo para alguna empresa. Desplegar los campos de empresa, nombre, código leído, grupo, cantidad inicial, descripción y vencimiento. Guardar en inventario y mantener la revisión disponible para decidir si se agrega a la venta. Incluir una **X** para volver a la pantalla principal.
 7. Permitir un **Precio de compra** interno por unidad, en pesos colombianos, al crear o reponer un producto, al editar el precio desde su ficha y al usar la plantilla de Excel.
+8. Agregar **Origen** como dato interno al crear productos, ingresar stock, editar la ficha o importar el Excel inicial. Mantenerlo fuera de la factura, el perfil del cliente y los reportes para compartir.
 
 ### Ventas por catálogo
 
 1. Permitir escoger productos con existencias desde **Productos registrados → Agregar manualmente → Buscar en inventario**. Buscar por nombre o código, mostrar la cantidad disponible y usar la empresa del inventario para facturar.
 2. En la confirmación de un código escaneado, ofrecer **Descontar de stock** y **Pedido para este cliente**. Verificar el stock de la empresa al facturar las unidades marcadas para descuento. En el editor manual, permitir ajustar cuántas unidades del producto corresponden a un encargo.
 3. Combinar en una factura las unidades del inventario y las unidades compradas por encargo. Para un mismo código, facturar la cantidad total en una línea y descontar solo las unidades que salen del inventario. Conservar esta distribución en borradores y mostrarla en el control interno. La factura del cliente muestra el producto y la cantidad total.
+4. Al seleccionar **Pedido para este cliente**, habilitar solo el registro para la venta y ocultar **Crear producto**. Mostrar esas unidades con origen **Pedido para este cliente** en **Ventas fuera del inventario**, aun si la empresa todavía no tiene stock.

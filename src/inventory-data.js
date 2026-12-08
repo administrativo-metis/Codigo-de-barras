@@ -15,6 +15,7 @@ export const inventoryColumns = [
   { title: 'Empresa', width: 32 },
   { title: 'Código de barras', width: 24 },
   { title: 'Precio de compra', width: 22 },
+  { title: 'Origen', width: 24 },
 ];
 
 export function stockName(value) {
@@ -31,6 +32,7 @@ export function readStockEntry(form) {
     description: data.get('description').trim(),
     expiration: data.get('expiration'),
     purchasePrice: data.get('purchasePrice'),
+    origin: data.get('origin').trim(),
   };
 }
 
@@ -57,7 +59,8 @@ export async function readInventoryWorkbook(file, companyName) {
 
       const code = headers.findIndex((column) => codeHeaders.includes(column));
       const price = headers.findIndex((column) => ['precio de compra', 'precio compra', 'costo unitario'].includes(column));
-      const products = stockRows(data, index + 1, { name, stock, code, group, description, expiration, company, price }, companyName);
+      const origin = headers.indexOf('origen');
+      const products = stockRows(data, index + 1, { name, stock, code, group, description, expiration, company, price, origin }, companyName);
       return { sheet, products };
     }
   }
@@ -92,13 +95,13 @@ function stockRows(data, start, columns, companyName) {
   for (let index = start; index < data.length; index++) {
     const row = data[index];
     const [rawName, rawStock, rawCode] = [row[columns.name], row[columns.stock], row[columns.code]];
-    const [name, quantity, code, group, description, company] = [
+    const [name, quantity, code, group, description, company, origin] = [
       rawName, rawStock, rawCode, row[columns.group],
-      columns.description === columns.name ? '' : row[columns.description], row[columns.company],
+      columns.description === columns.name ? '' : row[columns.description], row[columns.company], row[columns.origin],
     ].map((value) => String(value ?? '').trim());
     const rawExpiration = row[columns.expiration];
     const purchasePrice = inventoryPurchasePrice(row[columns.price]);
-    if (!name && !quantity && !code && !group && !description && !company && rawExpiration == null && purchasePrice === null) continue;
+    if (!name && !quantity && !code && !group && !description && !company && !origin && rawExpiration == null && purchasePrice === null) continue;
 
     const rowLabel = `Fila ${index + 1}`;
     if (typeof rawName !== 'string' || !name) throw new Error(`${rowLabel}: escribe el nombre del producto.`);
@@ -108,6 +111,7 @@ function stockRows(data, start, columns, companyName) {
     const expiration = inventoryExpiration(rawExpiration);
     if (expiration === null) throw new Error(`${rowLabel}: ingresa una fecha de vencimiento válida (DD/MM/AAAA).`);
     if (Number.isNaN(purchasePrice)) throw new Error(`${rowLabel}: el precio de compra debe ser un número entero mayor o igual a cero.`);
+    if (origin.length > 160) throw new Error(`${rowLabel}: el origen debe tener como máximo 160 caracteres.`);
     const stock = Number(quantity);
     if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(stock)) {
       throw new Error(`${rowLabel}: el stock debe ser un número entero mayor o igual a cero.`);
@@ -123,7 +127,8 @@ function stockRows(data, start, columns, companyName) {
       throw new Error(`${rowLabel}: el ${code ? 'código de barras' : 'nombre del producto sin código'} está repetido.`);
     }
     keys.add(key);
-    products.push({ code, name, stock, group, description, expiration, ...(purchasePrice !== null && { purchasePrice }) });
+    products.push({ code, name, stock, group, description, expiration,
+      ...(purchasePrice !== null && { purchasePrice }), ...(origin && { origin }) });
   }
   if (!products.length) throw new Error('El archivo tiene encabezados, pero no contiene productos.');
   return products;
@@ -164,13 +169,13 @@ export function inventorySales(inventory, invoices, companyId) {
   for (const invoice of invoices) {
     if (companyIdFor(invoice) !== companyId) continue;
     const sequence = invoiceSequence(invoice);
-    if (sequence < inventory.fromNumber) continue;
+    const withinStockPeriod = sequence >= inventory.fromNumber;
     for (const line of invoice.lines) {
-      const item = match(line, sequence);
+      const item = withinStockPeriod ? match(line, sequence) : null;
       const fromStock = stockQuantity(line);
       const ordered = line.catalogOrderQuantity ?? 0;
       if (item) item.sold += fromStock;
-      const untracked = item ? ordered : line.quantity;
+      const untracked = !withinStockPeriod || item ? ordered : line.quantity;
       if (!untracked) continue;
 
       const key = inventoryKey(line);

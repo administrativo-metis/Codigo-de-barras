@@ -197,13 +197,14 @@ export function saveCompany(settings, initialStock) {
   });
 }
 
-function updateStockItem(existing, { group, description, expiration, purchasePrice }, stock) {
+function updateStockItem(existing, { group, description, expiration, purchasePrice, origin }, stock) {
   return {
     ...existing, stock,
     group: group || existing.group || '',
     description: description || existing.description || '',
     expiration: expiration || existing.expiration || '',
     ...(purchasePrice != null && { purchasePrice }),
+    ...(origin && { origin }),
   };
 }
 
@@ -217,19 +218,27 @@ function readPurchasePrice(value) {
   return price;
 }
 
-export function updateInventoryPurchasePrice(companyId, productKey, value) {
+function readStockOrigin(value) {
+  const origin = String(value ?? '').trim();
+  if (origin.length > 160) throw invalidStock('El origen debe tener como máximo 160 caracteres.');
+  return origin;
+}
+
+export function updateInventoryDetails(companyId, productKey, details) {
   return changeRecords((records) => {
-    const purchasePrice = readPurchasePrice(value);
+    const changes = {};
+    if ('purchasePrice' in details) changes.purchasePrice = readPurchasePrice(details.purchasePrice);
+    if ('origin' in details) changes.origin = readStockOrigin(details.origin);
     const inventory = records.inventories?.[companyId];
     if (!inventory?.products.some((item) => inventoryKey(item) === productKey)) {
       throw invalidStock('El producto ya no está disponible en este inventario.');
     }
-    const products = inventory.products.map((item) => inventoryKey(item) === productKey ? { ...item, purchasePrice } : item);
+    const products = inventory.products.map((item) => inventoryKey(item) === productKey ? { ...item, ...changes } : item);
     store({ ...records, inventories: { ...records.inventories, [companyId]: { ...inventory, products } } });
   });
 }
 
-export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration, purchasePrice }, { createOnly = false } = {}) {
+export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration, purchasePrice, origin }, { createOnly = false } = {}) {
   return changeRecords((records) => {
     if (!Number.isSafeInteger(quantity) || quantity < (createOnly ? 0 : 1)) {
       throw invalidStock(createOnly ? 'Ingresa una cantidad entera de cero o más.' : 'Ingresa una cantidad entera mayor que cero.');
@@ -241,6 +250,7 @@ export function addInventoryStock(companyId, { code, name, quantity, group, desc
     const expirationDate = inventoryExpiration(expiration);
     if (expirationDate === null) throw invalidStock('Ingresa una fecha de vencimiento válida.');
     const price = readPurchasePrice(purchasePrice);
+    const stockOrigin = readStockOrigin(origin);
 
     const current = records.inventories?.[companyId];
     const products = current?.products ?? [];
@@ -261,9 +271,9 @@ export function addInventoryStock(companyId, { code, name, quantity, group, desc
       ...current,
       id: crypto.randomUUID(),
       products: existing ? products.map((item) => item === existing
-        ? updateStockItem(item, { group, description, expiration: expirationDate, purchasePrice: price }, stock) : item)
+        ? updateStockItem(item, { group, description, expiration: expirationDate, purchasePrice: price, origin: stockOrigin }, stock) : item)
         : [...products, { code, name, stock, group, description, expiration: expirationDate, fromNumber: nextNumber,
-          ...(price !== null && { purchasePrice: price }) }],
+          ...(price !== null && { purchasePrice: price }), ...(stockOrigin && { origin: stockOrigin }) }],
     };
     store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
   });
