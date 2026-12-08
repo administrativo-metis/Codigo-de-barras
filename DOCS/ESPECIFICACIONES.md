@@ -75,9 +75,9 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 
 ### Inventario y ventas por empresa
 
-1. Permitir cargar un archivo Excel `.xlsx` de existencias por empresa desde **Menú → Inventario**. Usar la primera hoja que contenga las columnas **Producto** y **Stock**. **Código de barras** es opcional. Ofrecer una plantilla y validar los datos antes de guardar la carga.
+1. Permitir una carga inicial opcional de existencias al crear la empresa desde **Menú → Empresas → Nueva empresa**. Usar la primera hoja del Excel `.xlsx` que contenga las columnas **Producto** y **Stock**. **Código de barras** es opcional. Ofrecer una plantilla y validar los datos antes de guardar la empresa.
 2. Mostrar por producto el stock cargado, las unidades vendidas desde la carga y el stock disponible. Descontar ventas a partir de las facturas emitidas para esa empresa. Hacer coincidir primero por código. Si falta el código de una de las partes, usar un nombre coincidente y único en el inventario.
-3. Informar aparte las ventas sin una coincidencia en inventario. Permitir reemplazar la base con existencias actuales mediante confirmación, conservando las facturas previas. Mantener el stock por empresa en el navegador.
+3. Informar aparte las ventas sin una coincidencia en inventario. En **Inventario**, permitir seleccionar la empresa y filtrar por nombre o código. Mantener las entradas, el stock y las ventas por empresa en el navegador.
 4. En **Inventario → Agregar al stock**, permitir crear productos o sumar unidades a productos existentes de la empresa seleccionada. Conservar los descuentos de las ventas previas y evitar que las ventas anteriores a la entrada de un producto nuevo le descuenten unidades.
 5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
 

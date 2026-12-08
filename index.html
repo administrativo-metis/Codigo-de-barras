@@ -209,6 +209,16 @@
           <label>Encuesta o calificación <span class="field-detail">Destino del código QR</span><input name="survey" type="url" maxlength="500" placeholder="https://…" required></label>
           <label class="wide-field">Mensaje comercial o eslogan<input name="slogan" maxlength="220" required></label>
         </div>
+        <fieldset class="invoice-section" id="company-initial-stock" hidden>
+          <legend>Stock inicial por Excel (opcional)</legend>
+          <div class="invoice-fields">
+            <label class="wide-field">Archivo de inventario
+              <span class="field-detail">Archivo .xlsx con Producto y Stock. El código de barras es opcional.</span>
+              <input name="initialStock" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            </label>
+          </div>
+          <button class="button button-outline" id="company-stock-template" type="button"><i data-lucide="download"></i> Descargar plantilla</button>
+        </fieldset>
         <p class="dialog-feedback" id="company-feedback" role="status"></p>
         <div class="dialog-footer">
           <button class="button button-outline" type="button" data-close>Cancelar</button>
@@ -397,7 +407,6 @@
       </div>
       <div class="company-selector">
         <label>Empresa<select id="inventory-company"></select></label>
-        <button class="button button-outline" id="inventory-template" type="button">Descargar plantilla</button>
       </div>
       <details class="invoice-section" id="inventory-entry" hidden>
         <summary>Agregar al stock</summary>
@@ -419,19 +428,6 @@
           </div>
         </form>
       </details>
-      <fieldset class="invoice-section" id="inventory-import" hidden>
-        <legend>Cargar stock desde Excel</legend>
-        <div class="invoice-fields">
-          <label class="wide-field">Archivo de inventario <span class="field-detail">.xlsx con Producto, Stock y Código de barras opcional</span>
-            <input type="file" id="inventory-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-          </label>
-        </div>
-        <p id="inventory-preview" class="dialog-feedback" hidden></p>
-        <div class="dialog-footer" id="inventory-import-actions" hidden>
-          <button type="button" class="button button-outline" id="inventory-cancel-import">Cancelar carga</button>
-          <button type="button" class="button button-primary" id="inventory-save">Guardar stock</button>
-        </div>
-      </fieldset>
       <p id="inventory-feedback" class="dialog-feedback" role="status"></p>
 
       <section id="inventory-report" hidden aria-labelledby="inventory-report-title">

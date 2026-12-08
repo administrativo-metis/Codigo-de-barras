@@ -1,5 +1,6 @@
-import { companyOptions, httpsLink, readCompanies, saveCompany } from './companies.js';
-import { loadRecords } from './records.js';
+import { companyOptions, httpsLink, readCompanies } from './companies.js';
+import { readInventoryWorkbook } from './inventory-data.js';
+import { loadRecords, saveCompany } from './records.js';
 
 const companyFields = ['name', 'phone', 'payment', 'instagram', 'facebook', 'whatsapp', 'survey', 'slogan'];
 async function readLogo(file) {
@@ -38,8 +39,13 @@ export function setupCompanyAdmin(stopCamera) {
   const saveButton = get('save-company');
   const newButton = get('new-company');
   const fields = get('company-settings');
+  const initialStock = get('company-initial-stock');
+  const stockInput = form.elements.initialStock;
+  const template = get('company-stock-template');
+  const closeButtons = dialog.querySelectorAll('[data-close]');
   let companies = [];
   let draft = null;
+  let saving = false;
 
   function showLogo(logo) {
     if (logo) logoPreview.src = logo;
@@ -54,6 +60,7 @@ export function setupCompanyAdmin(stopCamera) {
     picker.value = draft.id;
     fileInput.disabled = removeLogo.disabled = saveButton.disabled = false;
     fields.hidden = saveButton.hidden = false;
+    initialStock.hidden = Boolean(draft.id);
     feedback.textContent = '';
     showLogo(draft.logo);
   }
@@ -68,7 +75,7 @@ export function setupCompanyAdmin(stopCamera) {
       editCompany(companies[0]);
     } catch {
       companies = [];
-      fields.hidden = saveButton.hidden = true;
+      fields.hidden = saveButton.hidden = initialStock.hidden = true;
       picker.disabled = newButton.disabled = true;
       feedback.textContent = 'El navegador no pudo leer las empresas guardadas.';
     }
@@ -78,7 +85,7 @@ export function setupCompanyAdmin(stopCamera) {
   picker.addEventListener('change', () => {
     const company = companies.find(({ id }) => id === picker.value);
     if (company) editCompany(company);
-    else fields.hidden = saveButton.hidden = true;
+    else fields.hidden = saveButton.hidden = initialStock.hidden = true;
   });
   newButton.addEventListener('click', () => {
     editCompany();
@@ -111,6 +118,24 @@ export function setupCompanyAdmin(stopCamera) {
     showLogo('');
   });
 
+  template.addEventListener('click', async () => {
+    template.disabled = true;
+    try {
+      const { default: writeXlsxFile } = await import('write-excel-file/browser');
+      await writeXlsxFile([['Código de barras', 'Producto', 'Stock']], {
+        sheet: 'Inventario', columns: [{ width: 23 }, { width: 38 }, { width: 14 }], stickyRowsCount: 1,
+      }).toFile('plantilla-inventario.xlsx');
+    } catch {
+      feedback.textContent = 'No se pudo descargar la plantilla. Inténtalo de nuevo.';
+    } finally {
+      template.disabled = false;
+    }
+  });
+
+  dialog.addEventListener('cancel', (event) => {
+    if (saving) event.preventDefault();
+  });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (saveButton.disabled || saveButton.hidden) return;
@@ -126,15 +151,30 @@ export function setupCompanyAdmin(stopCamera) {
         return;
       }
     }
-    picker.disabled = newButton.disabled = saveButton.disabled = true;
+    const file = !draft.id ? stockInput.files[0] : undefined;
+    saving = picker.disabled = newButton.disabled = saveButton.disabled = true;
+    stockInput.disabled = fileInput.disabled = removeLogo.disabled = true;
+    for (const button of closeButtons) button.disabled = true;
     try {
-      await saveCompany({ ...values, ...draft }, loadRecords);
+      let products;
+      if (file) {
+        feedback.textContent = 'Revisando el Excel de stock inicial…';
+        try {
+          ({ products } = await readInventoryWorkbook(file));
+        } catch (error) {
+          feedback.textContent = error.message;
+          return;
+        }
+      }
+      await saveCompany({ ...values, ...draft }, products);
       dialog.close();
     } catch (error) {
       feedback.textContent = error.name === 'DuplicateCompany' ? error.message
         : 'El navegador no pudo guardar la empresa. Revisa el almacenamiento local.';
     } finally {
-      newButton.disabled = saveButton.disabled = false;
+      saving = newButton.disabled = saveButton.disabled = false;
+      stockInput.disabled = fileInput.disabled = removeLogo.disabled = false;
+      for (const button of closeButtons) button.disabled = false;
       picker.disabled = !companies.length;
     }
   });

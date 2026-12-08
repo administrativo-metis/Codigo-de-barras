@@ -108,8 +108,8 @@
 .document-list .payment-status[data-status="Pago parcial"] { color: #515412; background: #f1f1d9; }
 .document-list .payment-status[data-status="Pagada"] { color: #305322; background: #e8f2da; }
 #account-invoice-list .button { min-height: 36px; padding-inline: 8px; }
-#inventory-import .invoice-fields { margin: 0; }
-#inventory-import input[type=file] { font-size: 13px; }
+#company-initial-stock input[type=file] { font-size: 13px; }
+#company-stock-template { margin-top: 12px; }
 #inventory-entry summary { cursor: pointer; font-weight: 700; }
 .stock-barcode-field { display: grid; align-content: start; gap: 5px; font-size: 13px; font-weight: 700; }
 .stock-barcode-input { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }

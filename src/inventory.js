@@ -1,6 +1,6 @@
 import { companyOptions, readCompanies } from './companies.js';
-import { inventorySales, readInventoryWorkbook, stockName } from './inventory-data.js';
-import { addInventoryStock, loadRecords, recordsKey, saveInventory } from './records.js';
+import { inventorySales, stockName } from './inventory-data.js';
+import { addInventoryStock, loadRecords, recordsKey } from './records.js';
 import { reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
 
@@ -33,20 +33,12 @@ export function setupInventory() {
   const entry = get('inventory-entry');
   const entryForm = get('inventory-entry-form');
   const entryFeedback = get('inventory-entry-feedback');
-  const importer = get('inventory-import');
-  const file = get('inventory-file');
-  const preview = get('inventory-preview');
-  const importActions = get('inventory-import-actions');
   const report = get('inventory-report');
   const search = get('inventory-search');
   const feedback = get('inventory-feedback');
-  const save = get('inventory-save');
-  const template = get('inventory-template');
   const closeButton = dialog.querySelector('[data-close]');
   let companies = [];
   let reportData;
-  let pending;
-  let reading = 0;
   let saving = false;
   const scanDialog = get('inventory-scan-dialog');
   const scanner = createCameraCapture({
@@ -74,7 +66,7 @@ export function setupInventory() {
 
   function setSaving(value) {
     saving = value;
-    company.disabled = importer.disabled = closeButton.disabled = value;
+    company.disabled = closeButton.disabled = value;
     for (const control of entryForm.elements) control.disabled = value;
   }
 
@@ -82,13 +74,6 @@ export function setupInventory() {
     entryForm.reset();
     entryFeedback.textContent = '';
     entry.open = false;
-  }
-
-  function clearImport() {
-    reading++;
-    pending = null;
-    file.value = '';
-    preview.hidden = importActions.hidden = true;
   }
 
   function renderTables() {
@@ -124,11 +109,11 @@ export function setupInventory() {
   function refresh() {
     report.hidden = true;
     reportData = null;
-    entry.hidden = importer.hidden = !company.value;
+    entry.hidden = !company.value;
     feedback.textContent = '';
     if (!company.value) {
-      feedback.textContent = companies.length ? 'Selecciona la empresa para consultar o cargar su stock.'
-        : 'Crea una empresa desde el menú Empresas para cargar inventario.';
+      feedback.textContent = companies.length ? 'Selecciona la empresa para consultar o agregar existencias.'
+        : 'Crea una empresa desde el menú Empresas para registrar existencias.';
       return;
     }
 
@@ -154,7 +139,6 @@ export function setupInventory() {
   }
 
   get('open-inventory').addEventListener('click', () => {
-    clearImport();
     resetEntry();
     search.value = '';
     const previous = company.value;
@@ -171,7 +155,6 @@ export function setupInventory() {
   });
 
   company.addEventListener('change', () => {
-    clearImport();
     resetEntry();
     search.value = '';
     refresh();
@@ -201,67 +184,8 @@ export function setupInventory() {
     }
   });
 
-  file.addEventListener('change', async () => {
-    const selected = file.files[0];
-    clearImport();
-    if (!selected || !company.value) return;
-    const request = reading;
-    feedback.textContent = 'Leyendo el archivo…';
-    try {
-      const previousId = loadRecords().inventories?.[company.value]?.id ?? null;
-      const { sheet, products } = await readInventoryWorkbook(selected);
-      if (request !== reading || !dialog.open) return;
-      pending = { companyId: company.value, products, previousId };
-      preview.textContent = `${units.format(products.length)} productos en «${sheet}». ${previousId
-        ? 'Al guardar, este archivo reemplazará la base de stock de la empresa. Carga las existencias actuales. Las ventas anteriores quedan registradas.'
-        : 'Las ventas facturadas después de guardar se descontarán de este stock.'}`;
-      save.textContent = previousId ? 'Reemplazar stock' : 'Guardar stock';
-      preview.hidden = importActions.hidden = false;
-      feedback.textContent = '';
-    } catch (error) {
-      if (request === reading && dialog.open) feedback.textContent = error.message;
-    }
-  });
-
-  get('inventory-cancel-import').addEventListener('click', () => {
-    clearImport();
-    refresh();
-    file.focus();
-  });
   dialog.addEventListener('cancel', (event) => {
     if (saving) event.preventDefault();
-  });
-  save.addEventListener('click', async () => {
-    if (!pending || saving) return;
-    setSaving(true);
-    feedback.textContent = 'Guardando el stock…';
-    try {
-      await saveInventory(pending.companyId, pending.products, pending.previousId);
-      clearImport();
-      search.value = '';
-      refresh();
-      feedback.textContent = 'Stock guardado. El informe parte de esta carga.';
-    } catch (error) {
-      if (error.name === 'InventoryChanged') clearImport();
-      feedback.textContent = error.name === 'InventoryChanged' ? error.message
-        : 'No se pudo guardar el inventario. Las existencias anteriores siguen disponibles.';
-    } finally {
-      setSaving(false);
-    }
-  });
-
-  template.addEventListener('click', async () => {
-    template.disabled = true;
-    try {
-      const { default: writeXlsxFile } = await import('write-excel-file/browser');
-      await writeXlsxFile([['Código de barras', 'Producto', 'Stock']], {
-        sheet: 'Inventario', columns: [{ width: 23 }, { width: 38 }, { width: 14 }], stickyRowsCount: 1,
-      }).toFile('plantilla-inventario.xlsx');
-    } catch {
-      feedback.textContent = 'No se pudo descargar la plantilla. Inténtalo de nuevo.';
-    } finally {
-      template.disabled = false;
-    }
   });
 
   window.addEventListener('storage', (event) => {

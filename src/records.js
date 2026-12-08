@@ -1,4 +1,4 @@
-import { companyIdFor, invoiceSequence, legacyCompanyId } from './companies.js';
+import { companyIdFor, invoiceSequence, legacyCompanyId, readCompanies } from './companies.js';
 import { invoiceBalance, paymentMethods } from './payments.js';
 import { stockCompanies, stockQuantity } from './order-origin.js';
 import { inventoryKey, reserveStock, stockName } from './inventory-data.js';
@@ -140,16 +140,29 @@ export function issueInvoice(products, draftId, data, preparePdf) {
   });
 }
 
-export function saveInventory(companyId, products, previousId) {
+export function saveCompany(settings, initialStock) {
   return changeRecords((records) => {
-    if ((records.inventories?.[companyId]?.id ?? null) !== previousId) {
-      const error = new Error('El inventario cambió en otra pestaña. Revisa el stock y carga el archivo de nuevo.');
-      error.name = 'InventoryChanged';
-      throw error;
+    const companies = readCompanies(records);
+    const name = settings.name.toLocaleLowerCase('es-CO');
+    if (companies.some((company) => company.id !== settings.id && company.name.toLocaleLowerCase('es-CO') === name)) {
+      throw Object.assign(new Error('Ya hay una empresa con esa razón social.'), { name: 'DuplicateCompany' });
     }
-    const inventory = { id: crypto.randomUUID(), products, uploadedAt: new Date().toISOString(),
-      fromNumber: nextInvoiceNumber(records, companyId) };
-    store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
+    if (settings.id) {
+      if (!companies.some(({ id }) => id === settings.id)) throw new Error('La empresa ya no está disponible.');
+      if (initialStock) throw new Error('La carga inicial es exclusiva de una empresa nueva.');
+      store({ ...records, companies: companies.map((company) => company.id === settings.id ? settings : company) });
+      return;
+    }
+
+    const company = { ...settings, id: crypto.randomUUID() };
+    const updated = { ...records, companies: [...companies, company] };
+    if (initialStock?.length) {
+      updated.inventories = {
+        ...records.inventories,
+        [company.id]: { id: crypto.randomUUID(), products: initialStock, uploadedAt: new Date().toISOString(), fromNumber: 1 },
+      };
+    }
+    store(updated);
   });
 }
 

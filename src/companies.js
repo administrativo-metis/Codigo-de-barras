@@ -24,6 +24,7 @@ export function invoiceSequence(invoice) {
 }
 
 export function readCompanies(records) {
+  if (Array.isArray(records.companies)) return records.companies.filter(validCompany);
   const saved = localStorage.getItem(companiesKey);
   if (saved !== null) return JSON.parse(saved).filter(validCompany);
 
@@ -37,23 +38,6 @@ export function readCompanies(records) {
   const invoice = records.invoices.find((entry) => companyIdFor(entry) === legacyCompanyId && validCompany(entry.business));
   if (!invoice) return [];
   return [{ ...invoice.business, logo: records.logos?.[invoice.logoIndex] ?? '', id: legacyCompanyId }];
-}
-
-export function saveCompany(settings, loadRecords) {
-  const save = () => {
-    const companies = readCompanies(loadRecords());
-    const name = settings.name.toLocaleLowerCase('es-CO');
-    if (companies.some((company) => company.id !== settings.id && company.name.toLocaleLowerCase('es-CO') === name)) {
-      const error = new Error('Ya hay una empresa con esa razón social.');
-      error.name = 'DuplicateCompany';
-      throw error;
-    }
-    if (settings.id && !companies.some(({ id }) => id === settings.id)) throw new Error('Company no longer available');
-    const updated = settings.id ? companies.map((company) => company.id === settings.id ? settings : company)
-      : [...companies, { ...settings, id: crypto.randomUUID() }];
-    localStorage.setItem(companiesKey, JSON.stringify(updated));
-  };
-  return navigator.locks ? navigator.locks.request(companiesKey, save) : Promise.resolve().then(save);
 }
 
 export function companyOptions(select, companies, label = 'Selecciona una empresa') {

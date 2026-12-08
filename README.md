@@ -57,10 +57,10 @@ En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo 
 
 ## Inventario y ventas
 
-En **Menú → Inventario**, selecciona la empresa y descarga la plantilla o carga un `.xlsx` con **Producto**, **Stock** y, si lo tienes, **Código de barras**. La aplicación usa la primera hoja que tenga los encabezados de producto y stock. Registra las existencias como números enteros y conserva los códigos con ceros iniciales como texto en Excel.
+En **Menú → Empresas → Nueva empresa**, puedes descargar la plantilla y adjuntar un Excel `.xlsx` con **Producto**, **Stock** y, si lo tienes, **Código de barras**. La aplicación usa la primera hoja que tenga los encabezados de producto y stock. Registra las existencias como números enteros y conserva los códigos con ceros iniciales como texto en Excel.
 
-Confirma la carga para usarla como base. Las facturas emitidas después de guardarla descuentan las unidades coincidentes. El código tiene prioridad y los nombres únicos ayudan a identificar productos cuando falta un código. Las ventas sin coincidencia aparecen aparte. Al cargar existencias actuales de nuevo, puedes confirmar el reemplazo para empezar la comparación desde esa carga. Los datos quedan guardados en el mismo navegador.
+El archivo se aplica al guardar la empresa y funciona como su stock inicial. Las facturas posteriores descuentan las unidades coincidentes. El código tiene prioridad y los nombres únicos ayudan a identificar productos cuando falta un código. Las ventas sin coincidencia aparecen aparte. Los datos quedan guardados en el mismo navegador.
 
-En **Inventario → Agregar al stock**, registra un producto nuevo o suma unidades a uno existente. Para reponer un producto con código, puedes indicar su código y las unidades recibidas.
+Desde **Inventario**, selecciona la empresa y filtra por nombre o código. Usa **Agregar al stock** para registrar productos nuevos o sumar las unidades recibidas en cada pedido. Para reponer un producto con código, puedes indicarlo o escanearlo.
 
 Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.
