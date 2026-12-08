@@ -79,6 +79,7 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 2. Mostrar por producto el stock cargado, las unidades vendidas desde la carga y el stock disponible. Descontar ventas a partir de las facturas emitidas para esa empresa. Hacer coincidir primero por código. Si falta el código de una de las partes, usar un nombre coincidente y único en el inventario.
 3. Informar aparte las ventas sin una coincidencia en inventario. Permitir reemplazar la base con existencias actuales mediante confirmación, conservando las facturas previas. Mantener el stock por empresa en el navegador.
 4. En **Inventario → Agregar al stock**, permitir crear productos o sumar unidades a productos existentes de la empresa seleccionada. Conservar los descuentos de las ventas previas y evitar que las ventas anteriores a la entrada de un producto nuevo le descuenten unidades.
+5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
 
 ### Ventas por catálogo
 

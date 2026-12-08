@@ -111,6 +111,10 @@
 #inventory-import .invoice-fields { margin: 0; }
 #inventory-import input[type=file] { font-size: 13px; }
 #inventory-entry summary { cursor: pointer; font-weight: 700; }
+.stock-barcode-field { display: grid; align-content: start; gap: 5px; font-size: 13px; font-weight: 700; }
+.stock-barcode-input { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+.stock-barcode-input .icon-button { width: 44px; min-height: 44px; }
+#inventory-camera { margin: 14px 0 0; }
 #inventory-report h3 { margin: 16px 0 4px; font-size: 15px; }
 .inventory-search { display: grid; gap: 5px; margin-top: 12px; font-size: 13px; font-weight: 700; }
 .inventory-table-wrap { overflow-x: auto; margin-top: 8px; }

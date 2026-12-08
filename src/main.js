@@ -8,6 +8,7 @@ import { setupInvoice } from './invoice.js';
 import { setupCustomerDirectory } from './customer-directory.js';
 import { setupAccounts } from './accounts.js';
 import { setupInventory } from './inventory.js';
+import { createCameraCapture } from './camera-capture.js';
 import { inventoryKey, stockName } from './inventory-data.js';
 import { stockQuantity } from './order-origin.js';
 import { setupStockPicker } from './stock-picker.js';
@@ -31,8 +32,6 @@ const lookupCode = get('lookup-code');
 const lookupFeedback = get('lookup-feedback');
 const exportButton = get('export-button');
 const exportFeedback = get('export-feedback');
-const camera = get('camera');
-const video = get('video');
 const cameraButton = get('camera-button');
 const formatNumber = new Intl.NumberFormat('es-CO');
 
@@ -45,7 +44,6 @@ const selectedProducts = new Set();
 let scannedProduct = null;
 let lookupBusy = false;
 let exporting = false;
-let capture = null;
 
 function updateStorageStatus(available) {
   const status = get('storage-status');
@@ -297,84 +295,13 @@ get('scan-next').addEventListener('click', () => {
   void startCamera(ignoredCode);
 });
 
-function renderCamera() {
-  const active = Boolean(capture?.stream);
-  const scanning = Boolean(capture?.controls);
-  camera.classList.toggle('active', active);
-  camera.classList.toggle('scanning', scanning);
-  video.hidden = !active;
-  cameraButton.setAttribute('aria-pressed', String(active));
-  cameraButton.querySelector('span').textContent = capture ? 'Detener cámara' : 'Activar cámara';
-  const label = get('camera-label');
-  if (scanning) label.textContent = 'Buscando código de barras…';
-  else if (capture) label.textContent = 'Abriendo cámara…';
-  else label.textContent = 'Cámara desactivada';
-}
-
-function stopCamera() {
-  const previous = capture;
-  capture = null;
-  previous?.controls?.stop();
-  previous?.stream?.getTracks().forEach((track) => track.stop());
-  video.srcObject = null;
-  renderCamera();
-}
-
-async function startCamera(ignoredCode) {
-  if (capture || lookupBusy) return;
-  if (!navigator.mediaDevices?.getUserMedia) {
-    lookupFeedback.textContent = 'La cámara requiere un navegador compatible y una conexión HTTPS. Puedes escribir el código.';
-    return;
-  }
-
-  const current = {};
-  capture = current;
-  lookupFeedback.textContent = '';
-  renderCamera();
-  try {
-    const { scanStream } = await import('./scanner.js');
-    if (capture !== current) return;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-    });
-    if (capture !== current) {
-      stream.getTracks().forEach((track) => track.stop());
-      return;
-    }
-    current.stream = stream;
-    for (const track of stream.getVideoTracks()) {
-      track.addEventListener('ended', () => {
-        if (capture !== current) return;
-        stopCamera();
-        lookupFeedback.textContent = 'La cámara se desconectó. Puedes activarla de nuevo o escribir el código.';
-      }, { once: true });
-    }
-    renderCamera();
-    current.controls = await scanStream(stream, video, (code) => {
-      if (capture !== current || code.length > 80) return;
-      void reviewCode(code);
-    }, ignoredCode);
-    if (capture === current) renderCamera();
-    else current.controls.stop();
-  } catch (error) {
-    if (capture !== current) return;
-    stopCamera();
-    lookupFeedback.textContent = error.name === 'NotAllowedError'
-      ? 'Permite el acceso a la cámara desde el navegador o escribe el código.'
-      : 'No se pudo iniciar la cámara. Revisa si está disponible o escribe el código.';
-  }
-}
-
-cameraButton.addEventListener('click', () => {
-  if (capture) {
-    stopCamera();
-  } else {
-    void startCamera();
-  }
+const { start: startCamera, stop: stopCamera } = createCameraCapture({
+  preview: get('camera'),
+  toggle: cameraButton,
+  feedback: lookupFeedback,
+  canStart: () => !lookupBusy,
+  onCode: reviewCode,
 });
-
-window.addEventListener('pagehide', stopCamera);
 
 function openEditor(product = null) {
   stopCamera();
@@ -551,4 +478,3 @@ menu.addEventListener('click', (event) => {
 });
 
 render();
-renderCamera();

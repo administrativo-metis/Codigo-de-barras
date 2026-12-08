@@ -2,6 +2,7 @@ import { companyOptions, readCompanies } from './companies.js';
 import { inventorySales, readInventoryWorkbook, stockName } from './inventory-data.js';
 import { addInventoryStock, loadRecords, recordsKey, saveInventory } from './records.js';
 import { reportDate } from './reporting.js';
+import { createCameraCapture } from './camera-capture.js';
 
 const units = new Intl.NumberFormat('es-CO');
 
@@ -47,6 +48,29 @@ export function setupInventory() {
   let pending;
   let reading = 0;
   let saving = false;
+  const scanDialog = get('inventory-scan-dialog');
+  const scanner = createCameraCapture({
+    preview: get('inventory-camera'),
+    feedback: get('inventory-scan-feedback'),
+    canStart: () => scanDialog.open,
+    onCode(code) {
+      if (!scanDialog.open || !dialog.open) return;
+      entryForm.elements.code.value = code;
+      entryFeedback.textContent = 'Código leído. Completa la entrada y guarda.';
+      scanDialog.close();
+    },
+  });
+
+  get('inventory-scan-button').addEventListener('click', () => {
+    scanDialog.showModal();
+    void scanner.start();
+  });
+  scanDialog.addEventListener('close', () => {
+    if (!scanDialog.open) scanner.stop();
+  });
+  dialog.addEventListener('close', () => {
+    if (scanDialog.open) scanDialog.close();
+  });
 
   function setSaving(value) {
     saving = value;

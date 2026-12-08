@@ -404,7 +404,13 @@
         <form id="inventory-entry-form">
           <div class="invoice-fields">
             <label>Nombre del producto<input name="name" maxlength="200"></label>
-            <label>Código de barras (opcional)<input name="code" maxlength="80" autocomplete="off" spellcheck="false"></label>
+            <div class="stock-barcode-field">
+              <label for="inventory-entry-code">Código de barras (opcional)</label>
+              <div class="stock-barcode-input">
+                <input id="inventory-entry-code" name="code" maxlength="80" autocomplete="off" spellcheck="false">
+                <button class="icon-button" id="inventory-scan-button" type="button" aria-label="Escanear código de barras" title="Escanear código de barras" aria-haspopup="dialog"><i data-lucide="camera" aria-hidden="true"></i></button>
+              </div>
+            </div>
             <label>Unidades a ingresar<input name="quantity" type="number" step="1" min="1" inputmode="numeric" required></label>
           </div>
           <p class="dialog-feedback" id="inventory-entry-feedback" role="status"></p>
@@ -452,6 +458,26 @@
           </table>
         </div>
       </section>
+    </dialog>
+
+    <dialog id="inventory-scan-dialog" class="dialog editor-dialog" aria-labelledby="inventory-scan-title">
+      <div class="dialog-heading">
+        <h2 id="inventory-scan-title">Escanear código de barras</h2>
+        <button class="icon-button" type="button" data-close aria-label="Cerrar escáner"><i data-lucide="x" aria-hidden="true"></i></button>
+      </div>
+      <div class="camera" id="inventory-camera">
+        <video playsinline muted hidden></video>
+        <div class="camera-content">
+          <div class="reticle" aria-hidden="true">
+            <b></b><b></b><b></b><b></b><i data-lucide="barcode"></i><span></span>
+          </div>
+          <p role="status">Cámara desactivada</p>
+        </div>
+      </div>
+      <p class="dialog-feedback" id="inventory-scan-feedback" role="status"></p>
+      <div class="dialog-footer">
+        <button class="button button-outline" type="button" data-close>Cancelar</button>
+      </div>
     </dialog>
 
     <script type="module" src="/src/main.js"></script>
