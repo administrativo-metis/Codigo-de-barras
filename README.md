@@ -55,6 +55,8 @@ En **Menú → Cuentas por cobrar**, elige un cliente o una empresa para ver lo 
 
 **Descargar estado de cuenta** exporta la selección actual, con hojas de resumen, facturas y pagos. Las facturas previas con saldo aparecen pendientes hasta que registres el pago correspondiente. Los movimientos se guardan en el mismo navegador.
 
+La tarjeta interna **Ganancia** suma lo facturado después del descuento menos el costo de compra registrado al emitir cada factura. Las facturas sin costo para alguno de sus productos quedan pendientes de cálculo.
+
 ## Inventario y ventas
 
 En **Menú → Empresas**, puedes cargar un Excel inicial al crear la empresa o al editarla más adelante, si todavía no ha hecho esa carga. La plantilla incluye **Grupo**, **Nombre**, **Cantidad**, **Descripción**, **Fecha de vencimiento**, **Empresa** y **Código de barras**. **Nombre** y **Cantidad** son obligatorios. Usa cantidades enteras, fechas de Excel o en formato DD/MM/AAAA y, para códigos con ceros iniciales, celdas de texto. Si completas **Empresa**, usa la razón social que estás guardando.
@@ -62,5 +64,7 @@ En **Menú → Empresas**, puedes cargar un Excel inicial al crear la empresa o 
 El archivo se aplica al guardar la empresa y suma sus cantidades a las existencias ya registradas. Las facturas posteriores descuentan las unidades coincidentes. El código tiene prioridad y los nombres únicos ayudan a identificar productos cuando falta un código. Las ventas sin coincidencia aparecen aparte. Los datos quedan guardados en el mismo navegador.
 
 Desde **Inventario**, selecciona la empresa, consulta la lista por grupos y usa el buscador o el filtro de grupo. Usa **Agregar al stock** para registrar productos nuevos o sumar las unidades recibidas en cada pedido. Para reponer un producto con código, puedes indicarlo o escanearlo. Se guarda una fecha de vencimiento por producto. Puedes actualizarla al registrar una entrada.
+
+Registra el **Precio de compra** en pesos por unidad desde la ficha del producto, al ingresar stock o en la plantilla de stock inicial. El precio se usa en las cuentas internas y se mantiene fuera de la factura, del perfil del cliente y de los Excel de reportes.
 
 Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.

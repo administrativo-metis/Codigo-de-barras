@@ -1,14 +1,14 @@
 import { companyOptions, readCompanies } from './companies.js';
-import { inventorySales, readStockEntry, stockName } from './inventory-data.js';
-import { addInventoryStock, loadRecords, recordsKey } from './records.js';
-import { reportDate } from './reporting.js';
+import { inventoryKey, inventorySales, readStockEntry, stockName } from './inventory-data.js';
+import { addInventoryStock, loadRecords, recordsKey, updateInventoryPurchasePrice } from './records.js';
+import { formatMoney, reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
 
 const units = new Intl.NumberFormat('es-CO');
 const expiryDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' });
 const alphabetical = new Intl.Collator('es-CO', { sensitivity: 'base', numeric: true });
 
-function inventoryCard(item, companyName) {
+function inventoryCard(item, companyName, editPrice) {
   const card = document.createElement('li');
   card.className = 'stock-card';
   const name = document.createElement('strong');
@@ -45,6 +45,13 @@ function inventoryCard(item, companyName) {
     quantities.append(stat);
   }
   card.append(quantities);
+  const price = document.createElement('button');
+  price.className = 'button button-outline stock-card-price';
+  price.type = 'button';
+  price.textContent = item.purchasePrice == null ? 'Registrar precio de compra' : `Precio de compra · ${formatMoney(item.purchasePrice)}`;
+  price.setAttribute('aria-label', `Editar precio de compra de ${item.name}`);
+  price.addEventListener('click', () => editPrice(item));
+  card.append(price);
   return card;
 }
 
@@ -84,6 +91,12 @@ export function setupInventory() {
   let reportData;
   let groups = [];
   let saving = false;
+  const priceDialog = get('inventory-price-dialog');
+  const priceForm = get('inventory-price-form');
+  const priceField = priceForm.elements.purchasePrice;
+  const priceFeedback = get('inventory-price-feedback');
+  let priceReference;
+  let savingPrice = false;
   const scanDialog = get('inventory-scan-dialog');
   const scanner = createCameraCapture({
     preview: get('inventory-camera'),
@@ -106,6 +119,37 @@ export function setupInventory() {
   });
   dialog.addEventListener('close', () => {
     if (scanDialog.open) scanDialog.close();
+    if (priceDialog.open) priceDialog.close();
+  });
+
+  function editPrice(item) {
+    priceReference = { companyId: company.value, key: inventoryKey(item) };
+    get('inventory-price-product').textContent = item.name;
+    priceField.value = item.purchasePrice ?? '';
+    priceFeedback.textContent = '';
+    priceDialog.showModal();
+  }
+
+  priceDialog.addEventListener('cancel', (event) => {
+    if (savingPrice) event.preventDefault();
+  });
+
+  priceForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (savingPrice) return;
+    const value = priceField.value;
+    savingPrice = true;
+    for (const control of priceForm.elements) control.disabled = true;
+    try {
+      await updateInventoryPurchasePrice(priceReference.companyId, priceReference.key, value);
+      priceDialog.close();
+      refresh();
+    } catch (error) {
+      priceFeedback.textContent = error.name === 'InvalidStockEntry' ? error.message : 'No se pudo guardar el precio.';
+    } finally {
+      for (const control of priceForm.elements) control.disabled = false;
+      savingPrice = false;
+    }
   });
 
   function setSaving(value) {
@@ -147,7 +191,7 @@ export function setupInventory() {
       heading.textContent = label;
       const list = document.createElement('ul');
       list.className = 'stock-list';
-      for (const item of visible) list.append(inventoryCard(item, companyName));
+      for (const item of visible) list.append(inventoryCard(item, companyName, editPrice));
       section.append(heading, list);
       stockRows.append(section);
     }

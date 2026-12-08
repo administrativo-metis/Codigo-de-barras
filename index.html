@@ -128,6 +128,7 @@
           <label class="wide-field">Código de barras<input name="code" readonly></label>
           <label>Grupo<input name="group" maxlength="100"></label>
           <label>Cantidad inicial<input name="quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label>
+          <label>Precio de compra <span class="field-detail">COP por unidad</span><input name="purchasePrice" type="number" min="0" step="1" inputmode="numeric"></label>
           <label>Fecha de vencimiento<input name="expiration" type="date"></label>
           <label class="wide-field">Descripción<textarea name="description" maxlength="500" rows="2"></textarea></label>
         </div>
@@ -387,11 +388,13 @@
         <label>Cliente<select id="account-customer"></select></label>
         <label>Empresa<select id="account-company"></select></label>
       </div>
-      <dl class="account-totals" aria-label="Totales en pesos colombianos">
+      <dl class="account-totals account-financial-totals" aria-label="Totales en pesos colombianos">
         <div><dt>Facturado</dt><dd id="account-billed">$ 0</dd></div>
         <div><dt>Cobrado</dt><dd id="account-paid">$ 0</dd></div>
         <div><dt>Saldo pendiente</dt><dd id="account-due">$ 0</dd></div>
+        <div><dt>Ganancia</dt><dd id="account-profit">—</dd></div>
       </dl>
+      <p id="account-profit-note" class="dialog-feedback" role="status"></p>
       <ul id="account-invoice-list" class="document-list"></ul>
       <p id="account-feedback" class="dialog-feedback" role="status"></p>
       <div class="dialog-footer">
@@ -443,6 +446,7 @@
               </div>
             </div>
             <label>Unidades a ingresar<input name="quantity" type="number" step="1" min="1" inputmode="numeric" required></label>
+            <label>Precio de compra <span class="field-detail">COP por unidad</span><input name="purchasePrice" type="number" min="0" step="1" inputmode="numeric"></label>
             <label>Grupo<input name="group" maxlength="100"></label>
             <label>Fecha de vencimiento <span class="field-detail">Se guarda una fecha por producto.</span><input name="expiration" type="date"></label>
             <label class="wide-field">Descripción<textarea name="description" maxlength="500" rows="2"></textarea></label>
@@ -477,6 +481,22 @@
           </table>
         </div>
       </section>
+    </dialog>
+
+    <dialog id="inventory-price-dialog" class="dialog editor-dialog" aria-labelledby="inventory-price-title">
+      <form id="inventory-price-form">
+        <div class="dialog-heading">
+          <h2 id="inventory-price-title">Precio de compra</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar precio de compra"><i data-lucide="x" aria-hidden="true"></i></button>
+        </div>
+        <p id="inventory-price-product" class="dialog-feedback"></p>
+        <div class="invoice-fields"><label>Precio de compra <span class="field-detail">COP por unidad</span><input name="purchasePrice" type="number" min="0" step="1" inputmode="numeric" autofocus></label></div>
+        <p id="inventory-price-feedback" class="dialog-feedback" role="status"></p>
+        <div class="dialog-footer">
+          <button class="button button-outline" type="button" data-close>Cancelar</button>
+          <button class="button button-primary" type="submit">Guardar precio</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="inventory-scan-dialog" class="dialog editor-dialog" aria-labelledby="inventory-scan-title">

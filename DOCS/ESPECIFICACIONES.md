@@ -72,6 +72,7 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 3. Exportar en Excel el estado de cuenta de la selección, con resumen por cliente y empresa, detalle de facturas y movimientos de pago. Los pagos se guardan en el navegador junto con las facturas.
 4. Ordenar las opciones del menú lateral como **Empresas**, **Clientes**, **Documentos** y **Cuentas por cobrar**.
 5. Mostrar en **Clientes → Ver historial** las tarjetas de **Facturado**, **Cobrado** y **Saldo pendiente**, calculadas para las facturas incluidas en el periodo seleccionado.
+6. Mostrar **Ganancia** en **Cuentas por cobrar** con los mismos filtros. Calcular el importe facturado después de descuentos menos el costo de compra por todas las unidades. Guardar el costo vigente al emitir la factura, mostrar por separado las facturas sin un costo completo y mantener los costos fuera del PDF, del perfil de cliente y de los archivos de exportación.
 
 ### Inventario y ventas por empresa
 
@@ -81,6 +82,7 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 4. En **Inventario → Agregar al stock**, permitir crear productos o sumar unidades a productos existentes de la empresa seleccionada. Conservar los descuentos de las ventas previas y evitar que las ventas anteriores a la entrada de un producto nuevo le descuenten unidades.
 5. Junto al campo **Código de barras**, mostrar un botón de cámara. Al leer un código, apagar la cámara y completar el campo para que la persona confirme la entrada con **Guardar entrada**.
 6. En **Revisar producto**, ofrecer **Crear producto** cuando el código sea nuevo para alguna empresa. Desplegar los campos de empresa, nombre, código leído, grupo, cantidad inicial, descripción y vencimiento. Guardar en inventario y mantener la revisión disponible para decidir si se agrega a la venta. Incluir una **X** para volver a la pantalla principal.
+7. Permitir un **Precio de compra** interno por unidad, en pesos colombianos, al crear o reponer un producto, al editar el precio desde su ficha y al usar la plantilla de Excel.
 
 ### Ventas por catálogo
 

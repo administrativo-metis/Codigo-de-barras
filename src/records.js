@@ -1,7 +1,7 @@
 import { companyIdFor, invoiceSequence, legacyCompanyId, readCompanies } from './companies.js';
 import { invoiceBalance, paymentMethods } from './payments.js';
 import { stockCompanies, stockQuantity } from './order-origin.js';
-import { hasStockImport, inventoryExpiration, inventoryKey, reserveStock, stockName } from './inventory-data.js';
+import { hasStockImport, inventoryExpiration, inventoryKey, inventoryMatcher, inventoryPurchasePrice, reserveStock, stockName } from './inventory-data.js';
 
 export const recordsKey = 'codigo-de-barras.registro.v1';
 const legacyProductsKey = 'codigo-de-barras.productos.v1';
@@ -95,6 +95,18 @@ function nextInvoiceNumber(records, companyId) {
   return last + 1;
 }
 
+function invoicePurchaseCost(lines, inventory) {
+  if (!inventory || !lines.length) return undefined;
+  const match = inventoryMatcher(inventory.products);
+  let total = 0n;
+  for (const line of lines) {
+    const price = match(line)?.purchasePrice;
+    if (!Number.isSafeInteger(price) || price < 0) return undefined;
+    total += BigInt(price) * BigInt(line.quantity);
+  }
+  return total.toString();
+}
+
 export function issueInvoice(products, draftId, data, preparePdf) {
   return changeRecords((records) => {
     checkProducts(records, products, draftId);
@@ -104,9 +116,9 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       error.name = 'StockCompanyMismatch';
       throw error;
     }
+    const inventory = records.inventories?.[data.companyId];
     const stockLines = products.filter((product) => (product.stockCompanyId || product.requireStock) && stockQuantity(product) > 0);
     if (stockLines.length) {
-      const inventory = records.inventories?.[data.companyId];
       const { match } = reserveStock(inventory ?? { products: [] }, records.invoices, data.companyId, products);
       for (const product of stockLines) {
         const item = match(product);
@@ -122,6 +134,7 @@ export function issueInvoice(products, draftId, data, preparePdf) {
     const nextNumber = nextInvoiceNumber(records, data.companyId);
     const number = `FAC-${String(nextNumber).padStart(6, '0')}`;
     const document = { ...data, number, issuedAt: new Date().toISOString() };
+    const purchaseCost = invoicePurchaseCost(document.lines, inventory);
     const download = preparePdf(document);
     const { logo, ...business } = document.business;
     const logos = records.logos ?? [];
@@ -131,7 +144,7 @@ export function issueInvoice(products, draftId, data, preparePdf) {
       products: [],
       activeDraftId: null,
       drafts: records.drafts.filter(({ id }) => id !== draftId),
-      invoices: [{ ...document, business, logoIndex: logo ? logos.indexOf(logo) : -1 }, ...records.invoices],
+      invoices: [{ ...document, business, logoIndex: logo ? logos.indexOf(logo) : -1, purchaseCost }, ...records.invoices],
       logos,
       nextNumber: data.companyId === legacyCompanyId ? nextNumber + 1 : records.nextNumber,
       nextNumbers: { ...records.nextNumbers, [data.companyId]: nextNumber + 1 },
@@ -184,40 +197,63 @@ export function saveCompany(settings, initialStock) {
   });
 }
 
-function updateStockItem(existing, { group, description, expiration }, stock) {
+function updateStockItem(existing, { group, description, expiration, purchasePrice }, stock) {
   return {
     ...existing, stock,
     group: group || existing.group || '',
     description: description || existing.description || '',
     expiration: expiration || existing.expiration || '',
+    ...(purchasePrice != null && { purchasePrice }),
   };
 }
 
-export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration }, { createOnly = false } = {}) {
+function invalidStock(message) {
+  return Object.assign(new Error(message), { name: 'InvalidStockEntry' });
+}
+
+function readPurchasePrice(value) {
+  const price = inventoryPurchasePrice(value);
+  if (Number.isNaN(price)) throw invalidStock('Ingresa un precio de compra entero mayor o igual a cero.');
+  return price;
+}
+
+export function updateInventoryPurchasePrice(companyId, productKey, value) {
   return changeRecords((records) => {
-    const invalid = (message) => Object.assign(new Error(message), { name: 'InvalidStockEntry' });
+    const purchasePrice = readPurchasePrice(value);
+    const inventory = records.inventories?.[companyId];
+    if (!inventory?.products.some((item) => inventoryKey(item) === productKey)) {
+      throw invalidStock('El producto ya no está disponible en este inventario.');
+    }
+    const products = inventory.products.map((item) => inventoryKey(item) === productKey ? { ...item, purchasePrice } : item);
+    store({ ...records, inventories: { ...records.inventories, [companyId]: { ...inventory, products } } });
+  });
+}
+
+export function addInventoryStock(companyId, { code, name, quantity, group, description, expiration, purchasePrice }, { createOnly = false } = {}) {
+  return changeRecords((records) => {
     if (!Number.isSafeInteger(quantity) || quantity < (createOnly ? 0 : 1)) {
-      throw invalid(createOnly ? 'Ingresa una cantidad entera de cero o más.' : 'Ingresa una cantidad entera mayor que cero.');
+      throw invalidStock(createOnly ? 'Ingresa una cantidad entera de cero o más.' : 'Ingresa una cantidad entera mayor que cero.');
     }
     if (createOnly && !readCompanies(records).some(({ id }) => id === companyId)) {
-      throw invalid('Selecciona una empresa vigente.');
+      throw invalidStock('Selecciona una empresa vigente.');
     }
-    if (!name && !code) throw invalid('Escribe el nombre o el código de barras del producto.');
+    if (!name && !code) throw invalidStock('Escribe el nombre o el código de barras del producto.');
     const expirationDate = inventoryExpiration(expiration);
-    if (expirationDate === null) throw invalid('Ingresa una fecha de vencimiento válida.');
+    if (expirationDate === null) throw invalidStock('Ingresa una fecha de vencimiento válida.');
+    const price = readPurchasePrice(purchasePrice);
 
     const current = records.inventories?.[companyId];
     const products = current?.products ?? [];
     const key = inventoryKey({ code, name });
     const matches = code ? products.filter((item) => inventoryKey(item) === key)
       : products.filter((item) => stockName(item.name) === stockName(name));
-    if (matches.length > 1) throw invalid('Hay varios productos con ese nombre. Usa el código de barras.');
+    if (matches.length > 1) throw invalidStock('Hay varios productos con ese nombre. Usa el código de barras.');
     const [existing] = matches;
-    if (createOnly && existing) throw invalid('Este código ya existe en el inventario de la empresa.');
-    if (!existing && !name) throw invalid('Escribe un nombre para registrar este producto nuevo.');
+    if (createOnly && existing) throw invalidStock('Este código ya existe en el inventario de la empresa.');
+    if (!existing && !name) throw invalidStock('Escribe un nombre para registrar este producto nuevo.');
 
     const stock = (existing?.stock ?? 0) + quantity;
-    if (!Number.isSafeInteger(stock)) throw invalid('La cantidad supera el máximo de unidades que se puede registrar.');
+    if (!Number.isSafeInteger(stock)) throw invalidStock('La cantidad supera el máximo de unidades que se puede registrar.');
     const nextNumber = nextInvoiceNumber(records, companyId);
     const inventory = {
       uploadedAt: new Date().toISOString(),
@@ -225,8 +261,9 @@ export function addInventoryStock(companyId, { code, name, quantity, group, desc
       ...current,
       id: crypto.randomUUID(),
       products: existing ? products.map((item) => item === existing
-        ? updateStockItem(item, { group, description, expiration: expirationDate }, stock) : item)
-        : [...products, { code, name, stock, group, description, expiration: expirationDate, fromNumber: nextNumber }],
+        ? updateStockItem(item, { group, description, expiration: expirationDate, purchasePrice: price }, stock) : item)
+        : [...products, { code, name, stock, group, description, expiration: expirationDate, fromNumber: nextNumber,
+          ...(price !== null && { purchasePrice: price }) }],
     };
     store({ ...records, inventories: { ...records.inventories, [companyId]: inventory } });
   });

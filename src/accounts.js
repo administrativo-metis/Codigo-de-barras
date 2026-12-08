@@ -69,6 +69,8 @@ export function setupAccounts() {
       (!company || companyIdFor(invoice) === company) && (!customer || customerKey(invoice) === customer));
 
     const totals = { billed: 0, paid: 0, due: 0 };
+    let profit = 0n;
+    let withoutCost = 0;
     const rows = visible.map((invoice) => {
       const { billed, paid, due, status } = invoiceBalance(invoice);
       totals.billed += billed;
@@ -84,6 +86,15 @@ export function setupAccounts() {
         element('span', `Factura: ${formatMoney(billed)} · Pagado: ${formatMoney(paid)} · Pendiente: ${formatMoney(due)}`),
         badge,
       );
+      if (typeof invoice.purchaseCost === 'string' && /^\d+$/.test(invoice.purchaseCost) && Number.isSafeInteger(billed)) {
+        const cost = BigInt(invoice.purchaseCost);
+        const gain = BigInt(billed) - cost;
+        profit += gain;
+        details.append(element('span', `Costo de compra: ${formatMoney(cost)} · Ganancia: ${formatMoney(gain)}`));
+      } else {
+        withoutCost++;
+        details.append(element('span', 'Ganancia sin calcular por falta de precio de compra.'));
+      }
       const open = element('button', due > 0 ? 'Registrar pago' : 'Ver pagos', 'button button-outline');
       open.type = 'button';
       open.setAttribute('aria-label', `${open.textContent} de ${invoice.number}, ${invoice.business?.name ?? 'empresa'}`);
@@ -93,6 +104,11 @@ export function setupAccounts() {
     });
     list.replaceChildren(...rows);
     for (const [name, value] of Object.entries(totals)) get(`account-${name}`).textContent = formatMoney(value);
+    get('account-profit').textContent = withoutCost && withoutCost === visible.length ? '—' : formatMoney(profit);
+    get('account-profit-note').textContent = withoutCost
+      ? withoutCost === 1 ? 'Una factura de esta selección tiene costos sin registrar.'
+        : `${withoutCost} facturas de esta selección tienen costos sin registrar.`
+      : '';
     exportButton.disabled = exporting || !visible.length;
     if (!visible.length) feedback.textContent = 'No hay facturas para la selección actual.';
   }
@@ -145,6 +161,8 @@ export function setupAccounts() {
     } catch {
       list.replaceChildren();
       visible = [];
+      get('account-profit').textContent = '—';
+      get('account-profit-note').textContent = '';
       exportButton.disabled = true;
       feedback.textContent = 'No se pudieron leer las cuentas guardadas en este navegador.';
     }

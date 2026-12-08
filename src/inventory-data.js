@@ -14,6 +14,7 @@ export const inventoryColumns = [
   { title: 'Fecha de vencimiento', width: 24 },
   { title: 'Empresa', width: 32 },
   { title: 'Código de barras', width: 24 },
+  { title: 'Precio de compra', width: 22 },
 ];
 
 export function stockName(value) {
@@ -29,6 +30,7 @@ export function readStockEntry(form) {
     group: data.get('group').trim(),
     description: data.get('description').trim(),
     expiration: data.get('expiration'),
+    purchasePrice: data.get('purchasePrice'),
   };
 }
 
@@ -54,7 +56,8 @@ export async function readInventoryWorkbook(file, companyName) {
       if (name === -1 || stock === -1) continue;
 
       const code = headers.findIndex((column) => codeHeaders.includes(column));
-      const products = stockRows(data, index + 1, { name, stock, code, group, description, expiration, company }, companyName);
+      const price = headers.findIndex((column) => ['precio de compra', 'precio compra', 'costo unitario'].includes(column));
+      const products = stockRows(data, index + 1, { name, stock, code, group, description, expiration, company, price }, companyName);
       return { sheet, products };
     }
   }
@@ -75,6 +78,13 @@ export function inventoryExpiration(value) {
   return Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== iso ? null : iso;
 }
 
+export function inventoryPurchasePrice(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const price = Number(text);
+  return /^\d+$/.test(text) && Number.isSafeInteger(price) ? price : NaN;
+}
+
 function stockRows(data, start, columns, companyName) {
   const products = [];
   const codes = new Set();
@@ -87,7 +97,8 @@ function stockRows(data, start, columns, companyName) {
       columns.description === columns.name ? '' : row[columns.description], row[columns.company],
     ].map((value) => String(value ?? '').trim());
     const rawExpiration = row[columns.expiration];
-    if (!name && !quantity && !code && !group && !description && !company && rawExpiration == null) continue;
+    const purchasePrice = inventoryPurchasePrice(row[columns.price]);
+    if (!name && !quantity && !code && !group && !description && !company && rawExpiration == null && purchasePrice === null) continue;
 
     const rowLabel = `Fila ${index + 1}`;
     if (typeof rawName !== 'string' || !name) throw new Error(`${rowLabel}: escribe el nombre del producto.`);
@@ -96,6 +107,7 @@ function stockRows(data, start, columns, companyName) {
     }
     const expiration = inventoryExpiration(rawExpiration);
     if (expiration === null) throw new Error(`${rowLabel}: ingresa una fecha de vencimiento válida (DD/MM/AAAA).`);
+    if (Number.isNaN(purchasePrice)) throw new Error(`${rowLabel}: el precio de compra debe ser un número entero mayor o igual a cero.`);
     const stock = Number(quantity);
     if (!/^\d+$/.test(quantity) || !Number.isSafeInteger(stock)) {
       throw new Error(`${rowLabel}: el stock debe ser un número entero mayor o igual a cero.`);
@@ -111,7 +123,7 @@ function stockRows(data, start, columns, companyName) {
       throw new Error(`${rowLabel}: el ${code ? 'código de barras' : 'nombre del producto sin código'} está repetido.`);
     }
     keys.add(key);
-    products.push({ code, name, stock, group, description, expiration });
+    products.push({ code, name, stock, group, description, expiration, ...(purchasePrice !== null && { purchasePrice }) });
   }
   if (!products.length) throw new Error('El archivo tiene encabezados, pero no contiene productos.');
   return products;

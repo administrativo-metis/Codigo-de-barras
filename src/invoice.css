@@ -101,6 +101,7 @@
 .account-filters label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; }
 .account-filters select, #record-payment-form select { width: 100%; min-width: 0; padding: 9px 7px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .account-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; }
+.account-financial-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .account-totals div { min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 8px; background: #f6f8f0; }
 .account-totals dt { font-size: 12px; color: var(--muted); }
 .account-totals dd { margin: 4px 0 0; overflow-wrap: anywhere; font-weight: 750; }
@@ -127,11 +128,13 @@
 .stock-card-quantities { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 0; font-size: 12px; }
 .stock-card-quantities dt { color: var(--muted); }
 .stock-card-quantities dd { margin: 2px 0 0; font-weight: 700; }
+.stock-card-price { margin-top: 8px; min-height: 35px; font-size: 12px; }
 .inventory-table-wrap { overflow-x: auto; margin-top: 8px; }
 .inventory-table-wrap th:not(:first-child), .inventory-table-wrap td { text-align: right; }
 .inventory-table-wrap small { display: block; color: var(--muted); font-weight: 400; }
 .inventory-deficit { color: #a32e24; font-weight: 750; }
 @media (max-width: 490px) {
+  .account-financial-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .inventory-filters { grid-template-columns: 1fr; }
   .inventory-filters .company-selector { margin-top: 0; }
   .report-controls { grid-template-columns: 1fr; }
