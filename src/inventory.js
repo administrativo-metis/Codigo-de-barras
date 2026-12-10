@@ -1,7 +1,7 @@
 import { companyOptions, readCompanies } from './companies.js';
-import { inventoryKey, inventorySales, readStockEntry, stockName } from './inventory-data.js';
+import { groupInventoryProducts, inventoryKey, inventorySales, readStockEntry, stockName } from './inventory-data.js';
 import { addInventoryStock, loadRecords, recordsKey, updateInventoryDetails } from './records.js';
-import { formatMoney, reportDate } from './reporting.js';
+import { exportReport, formatMoney, invoiceDay, reportDate } from './reporting.js';
 import { createCameraCapture } from './camera-capture.js';
 
 const units = new Intl.NumberFormat('es-CO');
@@ -94,11 +94,15 @@ export function setupInventory() {
   const report = get('inventory-report');
   const search = get('inventory-search');
   const groupFilter = get('inventory-group');
+  const exportButton = get('export-inventory');
+  const exportFeedback = get('inventory-export-feedback');
   const feedback = get('inventory-feedback');
   const closeButton = dialog.querySelector('[data-close]');
   let companies = [];
   let reportData;
   let groups = [];
+  let visibleProducts = [];
+  let exporting = false;
   let saving = false;
   const detailsDialog = get('inventory-details-dialog');
   const detailsForm = get('inventory-details-form');
@@ -182,16 +186,6 @@ export function setupInventory() {
     entry.open = false;
   }
 
-  function groupProducts(products) {
-    const grouped = new Map();
-    for (const item of products) {
-      const key = `group:${stockName(item.group)}`;
-      if (!grouped.has(key)) grouped.set(key, { key, label: item.group || 'Sin grupo', items: [] });
-      grouped.get(key).items.push(item);
-    }
-    return [...grouped.values()].sort((a, b) => alphabetical.compare(a.label, b.label));
-  }
-
   function renderInventory() {
     if (!reportData) return;
     const query = stockName(search.value);
@@ -199,10 +193,12 @@ export function setupInventory() {
       .some((field) => stockName(field).includes(query));
     const companyName = company.selectedOptions[0]?.textContent;
     const stockRows = document.createDocumentFragment();
+    visibleProducts = [];
     for (const { key, label, items } of groups) {
       if (groupFilter.value && groupFilter.value !== key) continue;
       const visible = items.filter(matches).sort((a, b) => alphabetical.compare(a.name, b.name));
       if (!visible.length) continue;
+      visibleProducts.push(...visible.map((item) => ({ ...item, company: companyName })));
       const section = document.createElement('section');
       section.className = 'stock-group';
       const heading = document.createElement('h4');
@@ -221,6 +217,7 @@ export function setupInventory() {
       stockRows.append(text);
     }
     get('inventory-products').replaceChildren(stockRows);
+    exportButton.disabled = exporting || !visibleProducts.length;
 
     const outside = reportData.outside.map((item) => ({
       ...item,
@@ -242,6 +239,8 @@ export function setupInventory() {
   function refresh() {
     report.hidden = true;
     reportData = null;
+    visibleProducts = [];
+    exportButton.disabled = true;
     entry.hidden = !company.value;
     feedback.textContent = '';
     if (!company.value) {
@@ -254,7 +253,7 @@ export function setupInventory() {
       const records = loadRecords();
       const inventory = records.inventories?.[company.value];
       reportData = inventorySales(inventory ?? { products: [], fromNumber: 1 }, records.invoices, company.value);
-      groups = groupProducts(reportData.products);
+      groups = groupInventoryProducts(reportData.products);
       const previousGroup = groupFilter.value;
       groupFilter.replaceChildren(new Option('Todos los grupos', ''), ...groups.map(({ key, label }) => new Option(label, key)));
       groupFilter.value = groups.some(({ key }) => key === previousGroup) ? previousGroup : '';
@@ -272,6 +271,7 @@ export function setupInventory() {
   }
 
   get('open-inventory').addEventListener('click', () => {
+    exportFeedback.textContent = '';
     resetEntry();
     search.value = '';
     groupFilter.value = '';
@@ -289,13 +289,30 @@ export function setupInventory() {
   });
 
   company.addEventListener('change', () => {
+    exportFeedback.textContent = '';
     resetEntry();
     search.value = '';
     groupFilter.value = '';
     refresh();
   });
-  search.addEventListener('input', renderInventory);
-  groupFilter.addEventListener('change', renderInventory);
+  for (const [filter, event] of [[search, 'input'], [groupFilter, 'change']]) {
+    filter.addEventListener(event, () => {
+      exportFeedback.textContent = '';
+      renderInventory();
+    });
+  }
+
+  exportButton.addEventListener('click', async () => {
+    if (exporting || !visibleProducts.length) return;
+    const products = visibleProducts;
+    exporting = true;
+    await exportReport(exportButton, exportFeedback, async () => {
+      const { downloadInventoryReport } = await import('./reports-xlsx.js');
+      await downloadInventoryReport(products, `stock-actual-${invoiceDay(new Date())}.xlsx`);
+    });
+    exporting = false;
+    exportButton.disabled = !visibleProducts.length;
+  });
 
   entryForm.addEventListener('submit', async (event) => {
     event.preventDefault();

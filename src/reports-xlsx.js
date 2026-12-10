@@ -78,3 +78,21 @@ export function downloadAccountReport(invoices, filename) {
     ])));
   return writeXlsxFile([summary, accounts, payments]).toFile(filename);
 }
+
+export function downloadInventoryReport(products, filename, period) {
+  const stock = sheet('Stock actual', [
+    'Empresa', 'Grupo', 'Código de barras', 'Producto', 'Descripción', 'Fecha de vencimiento',
+    'Unidades ingresadas', 'Vendidas de stock', 'Stock disponible',
+  ], products.map(({ company, group, code, name, description, expiration, stock, sold }) => [
+    company, group || 'Sin grupo', code || '', name, description || '', expiration || '', stock, sold, stock - sold,
+  ]));
+  const sheets = [stock];
+  if (period) {
+    sheets.push(sheet('Ventas de stock del periodo', [
+      'Empresa', 'Grupo', 'Código de barras', 'Producto', 'Unidades vendidas de stock', 'Desde', 'Hasta',
+    ], products.filter(({ periodSold }) => periodSold > 0).map(({ company, group, code, name, periodSold }) => [
+      company, group || 'Sin grupo', code || '', name, periodSold, period.from, period.to,
+    ])));
+  }
+  return writeXlsxFile(sheets).toFile(filename);
+}

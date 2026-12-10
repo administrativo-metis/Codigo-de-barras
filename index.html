@@ -101,7 +101,38 @@
         <button type="button" id="open-documents"><i data-lucide="folder-open"></i> Documentos</button>
         <button type="button" id="open-accounts"><i data-lucide="wallet"></i> Cuentas por cobrar</button>
         <button type="button" id="open-inventory"><i data-lucide="boxes"></i> Inventario</button>
+        <button type="button" id="open-reports"><i data-lucide="clipboard-list"></i> Reportes</button>
       </nav>
+    </dialog>
+
+    <dialog id="reports-dialog" class="dialog editor-dialog" aria-labelledby="reports-title">
+      <form id="reports-form">
+        <div class="dialog-heading">
+          <h2 id="reports-title">Reportes</h2>
+          <button class="icon-button" type="button" data-close aria-label="Cerrar reportes"><i data-lucide="x"></i></button>
+        </div>
+        <div class="company-selector">
+          <label>Reporte<select name="report">
+            <option value="customers">Clientes</option>
+            <option value="documents">Documentos</option>
+            <option value="accounts">Cuentas por cobrar</option>
+            <option value="inventory">Inventario</option>
+          </select></label>
+        </div>
+        <div class="company-selector">
+          <label>Empresa<select name="company"></select></label>
+          <label id="reports-group-field" hidden>Grupo<select name="group"></select></label>
+        </div>
+        <div class="report-dates report-download-dates">
+          <label>Desde<input type="date" name="from"></label>
+          <label>Hasta<input type="date" name="to"></label>
+        </div>
+        <p id="reports-period" class="dialog-feedback"></p>
+        <p id="reports-feedback" class="dialog-feedback" role="status"></p>
+        <div class="dialog-footer">
+          <button class="button button-primary" id="download-report" type="submit"><i data-lucide="download"></i> Descargar Excel</button>
+        </div>
+      </form>
     </dialog>
 
     <dialog id="scan-dialog" class="dialog editor-dialog" aria-labelledby="scan-title">
@@ -472,6 +503,10 @@
         <div class="inventory-filters">
           <label class="inventory-search">Buscar producto o código<input type="search" id="inventory-search" autocomplete="off"></label>
           <div class="company-selector"><label>Grupo<select id="inventory-group"><option value="">Todos los grupos</option></select></label></div>
+        </div>
+        <div class="inventory-export">
+          <button class="button button-outline" id="export-inventory" type="button" disabled><i data-lucide="download"></i> Descargar stock en Excel</button>
+          <p id="inventory-export-feedback" class="dialog-feedback" role="status"></p>
         </div>
         <section id="inventory-products" aria-label="Productos del inventario"></section>
         <h3>Ventas fuera del inventario</h3>

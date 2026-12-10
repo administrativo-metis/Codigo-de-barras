@@ -8,6 +8,7 @@ import { setupInvoice } from './invoice.js';
 import { setupCustomerDirectory } from './customer-directory.js';
 import { setupAccounts } from './accounts.js';
 import { setupInventory } from './inventory.js';
+import { setupReports } from './reports.js';
 import { createCameraCapture } from './camera-capture.js';
 import { setupScanProductCreation } from './scan-product-creation.js';
 import { inventoryKey, stockName } from './inventory-data.js';
@@ -474,6 +475,7 @@ setupInvoice({ getProducts: () => products, replaceProducts, stopCamera });
 setupCustomerDirectory();
 setupAccounts();
 setupInventory();
+setupReports();
 setupStockPicker({ getProducts: () => products, addStockProduct, editor });
 
 const menu = get('main-menu');

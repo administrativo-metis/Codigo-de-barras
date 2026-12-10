@@ -23,6 +23,16 @@ export function stockName(value) {
     .trim().replace(/\s+/g, ' ');
 }
 
+export function groupInventoryProducts(products) {
+  const groups = new Map();
+  for (const item of products) {
+    const key = `group:${stockName(item.group)}`;
+    if (!groups.has(key)) groups.set(key, { key, label: item.group || 'Sin grupo', items: [] });
+    groups.get(key).items.push(item);
+  }
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'es-CO', { sensitivity: 'base', numeric: true }));
+}
+
 export function readStockEntry(form) {
   const data = new FormData(form);
   return {

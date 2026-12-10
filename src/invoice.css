@@ -91,6 +91,7 @@
 .document-company-filter input { width: 17px; height: 17px; margin: 0; accent-color: var(--olive); }
 .report-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .report-dates label { min-width: 0; display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.report-download-dates, .inventory-export { margin-top: 12px; }
 .report-dates input { min-inline-size: 0; }
 .document-list .report-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 .report-row-actions .button { min-height: 35px; padding-inline: 8px; font-size: 12px; }

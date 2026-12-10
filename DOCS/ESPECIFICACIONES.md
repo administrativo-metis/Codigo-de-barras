@@ -91,3 +91,9 @@ Mientras el escáner busca un código, mostrar el estado «Buscando código de b
 2. En la confirmación de un código escaneado, ofrecer **Descontar de stock** y **Pedido para este cliente**. Verificar el stock de la empresa al facturar las unidades marcadas para descuento. En el editor manual, permitir ajustar cuántas unidades del producto corresponden a un encargo.
 3. Combinar en una factura las unidades del inventario y las unidades compradas por encargo. Para un mismo código, facturar la cantidad total en una línea y descontar solo las unidades que salen del inventario. Conservar esta distribución en borradores y mostrarla en el control interno. La factura del cliente muestra el producto y la cantidad total.
 4. Al seleccionar **Pedido para este cliente**, habilitar solo el registro para la venta y ocultar **Crear producto**. Mostrar esas unidades con origen **Pedido para este cliente** en **Ventas fuera del inventario**, aun si la empresa todavía no tiene stock.
+
+### Reportes en Excel
+
+1. En **Inventario**, permitir descargar el stock actual con el detalle de los productos que coincidan con la empresa, el grupo y la búsqueda. Incluir código, nombre, descripción, vencimiento, unidades ingresadas, vendidas de stock y disponibles.
+2. Agregar **Reportes** al menú principal para descargar **Clientes**, **Documentos**, **Cuentas por cobrar** e **Inventario** con fechas Desde y Hasta opcionales y filtro de empresa. Para los primeros tres reportes, filtrar por fecha de emisión de las facturas. Conservar todos los pagos de cada factura incluida al calcular su saldo en cuentas por cobrar.
+3. Para **Inventario**, ofrecer filtro por grupo. Incluir siempre el stock actual de la selección y, si se indican fechas, una hoja con las unidades vendidas de stock en ese periodo. Mantener los precios de compra, la ganancia y el origen interno fuera de los archivos descargables.

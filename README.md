@@ -70,3 +70,7 @@ Registra el **Precio de compra** en pesos por unidad desde la ficha del producto
 Registra el **Origen** de las existencias en la ficha, al agregar stock o en el Excel inicial. Es un dato interno.
 
 Al confirmar un escaneo para facturar, elige **Descontar de stock** o **Pedido para este cliente**. Los pedidos se registran para la factura y aparecen con el origen **Pedido para este cliente** en **Ventas fuera del inventario**. También puedes seleccionar existencias desde **Agregar manualmente → Buscar en inventario**. La factura combina las cantidades de un mismo código en una línea. Solo las unidades de stock reducen las existencias.
+
+## Reportes en Excel
+
+**Inventario → Descargar stock en Excel** exporta los productos que coinciden con la empresa, el grupo y la búsqueda. En **Menú → Reportes**, puedes elegir **Clientes**, **Documentos**, **Cuentas por cobrar** o **Inventario** y aplicar los filtros desde un solo lugar. Las fechas usan la emisión de las facturas. En **Inventario**, las fechas agregan una hoja de ventas de stock del periodo y la hoja principal muestra las existencias actuales.

@@ -3,7 +3,7 @@ import { invoiceBalance } from './payments.js';
 import { loadRecords } from './records.js';
 import { dateRange, exportReport, filterInvoices, formatMoney, reportDate, reportFile } from './reporting.js';
 
-function withPurchases(customers, invoices) {
+export function withPurchases(customers, invoices) {
   const groups = customers.map((customer) => ({ customer, invoices: [], total: 0, paid: 0 }));
   const byCustomer = new Map();
   for (const group of groups) {
